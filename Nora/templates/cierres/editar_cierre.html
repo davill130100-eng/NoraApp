@@ -1,82 +1,77 @@
 {% extends "base.html" %}
-{% block title %}Editar Cierre{% endblock %}
-{% block content %}
+
+{% load static %}
+
 {% load humanize %}
-<body >
-    <main class="d-flex flex-column justify-content-start align-items-center" id="page"
-    data-page="arqueos" data-key_create="enable">
-        <!--Tabla Cierres-->
-        <section class="card text-bg-secondary p-3">
-            <header class="card-header">
-                <div class="d-flex justify-content-between">
-                    <h3>Editar Cierre de Caja</h3>
-                    <a class="btn btn-danger" href="{% url 'gestionar_cierres' %}">Cancelar</a>
+
+{% block title %}Editar Cierre{% endblock %}
+
+{% block content %}
+
+    <section class="container-general h-100 d-flex flex-column gap-2 align-items-center p-2 mt-4">
+
+        <!--Tabla agregar arqueo-->
+            <div class="card card-shadow border border-warning border-opacity-50">
+
+                {% include "components/cards/header/title_and_tooltip.html" with add_title="Agregar cierre" tooltip_description="NOTA: Editar el monto del cierre antiguo reflejará el cambio al momento de realizar un arqueo." %}
+
+                {% include "components/cards/body/form/field_show_data.html" with label_text="Fecha del cierre" input_value=cierre.creado_en %}
+
+                <div class="card-body pt-0" id="data-info">
+
+                    <form method="post">
+
+                        {% csrf_token %}
+
+                        <table class="table table-hover border-warning border-start border-end rounded-top border"
+                        id="tabla-arqueo"
+                        data-info="Nota: Ingrese la cantidad de dinero en caja en el campo 'Monto'.">
+
+                            <thead class="table-secondary">
+
+                                <tr>
+
+                                    {% include "components\cards\body\table\th_forloop.html" with text="CONCEPTO" %}
+
+                                    {% include "components\cards\body\table\th_btns_action.html" with text="MONTO" %}
+
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                {% include "components/cards/body/table/tr_arqueo.html" with text_concept="BASE" input_value=cierre.base_cierre %}
+
+                                {% include "components/cards/body/table/tr_arqueo.html" with text_concept="RETIROS" input_value=cierre.retiros_cierre %}
+
+                                {% include "components/cards/body/table/tr_arqueo.html" with text_concept="EFECTIVO" input_value=cierre.vEfectivo_cierre %}
+
+                                {% include "components/cards/body/table/tr_arqueo.html" with text_concept="NEQUI" input_value=cierre.vNequi_cierre %}
+                              
+                                {% include "components/cards/body/table/tr_arqueo.html" with text_concept="DAVIPLATA" input_value=cierre.vDavip_cierre %}
+
+                                {% include "components/cards/body/table/tr_arqueo.html" with text_concept="CAJA" input_value=cierre.tCaja_cierre %}
+                               
+                                {% include "components/cards/body/table/tr_arqueo.html" with text_concept="VENTAS" input_value=cierre.vTotal_cierre %}
+
+                            </tbody>
+
+                        </table>
+
+                        <div class="mt-2">
+
+                            {% include "components/cards/body/form/add_monto_and_observation.html" with input_focus=True monto_required=True edit=True monto_input_name="us_caja" monto_value=cierre.us_caja obs_name="obs_cierre" obs_value=cierre.obs_cierre btn_cancel=True url_btn_cancel="gestionar_cierres" data_msj_create="Está seguro de guardar este cierre de caja en $:" %}
+
+                        </div>
+
+                    </form>
+
                 </div>
-                <fieldset class="m-2">
-                    <label class="form-label">Fecha del cierre</label>
-                    <input class="form-control" type="text" value="{{ cierre.creado_en }}" readonly>
-                </fieldset>
-            </header>
-            <div class="card-body" id="data-info" data-info="Actualizando cierre">
-                <form method="post">
-                    {% csrf_token %}
-                    <table id="tabla-arqueo" class="table table-dark table-hover border border-secondary">
-                        <thead class="table-secondary">
-                            <tr>
-                                <th>Concepto</th>
-                                <th>Monto</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td><strong>Base</strong></td>
-                                <td><input type="text" class="form-control" value="{{ cierre.base_cierre|intcomma }}" readonly></td>
-                            </tr>
-                            <tr>
-                                <td><strong>Total Retiros</strong></td>
-                                <td><input type="text" class="form-control" value="{{ cierre.retiros_cierre|intcomma }}" readonly></td>
-                            </tr>
-                            <tr>
-                                <td><strong>Ventas en Efectivo</strong></td>
-                                <td><input type="text" class="form-control" value="{{ cierre.vEfectivo_cierre|intcomma }}" readonly></td>
-                            </tr>
-                            <tr>
-                                <td><strong>Ventas en Nequi</strong></td>
-                                <td><input type="text" class="form-control" value="{{ cierre.vNequi_cierre|intcomma }}" readonly></td>
-                            </tr>
-                            <tr>
-                                <td><strong>Ventas en Daviplata</strong></td>
-                                <td><input type="text" class="form-control" value="{{ cierre.vDavip_cierre|intcomma }}" readonly></td>
-                            </tr>
-                            <tr>
-                                <td><strong>Total en Caja</strong></td>
-                                <td><input type="text" class="form-control" value="{{ cierre.tCaja_cierre|intcomma }}" readonly></td>
-                            </tr>
-                            <tr>
-                                <td><strong>Total Ventas</strong></td>
-                                <td><input type="text" class="form-control"  value="{{ cierre.vTotal_cierre|intcomma }}" readonly></td>
-                            </tr>
-                            <tr>
-                                <td class="bg-success-subtle text-dark"><strong>Validar Caja</strong></td>
-                                <td class="bg-success-subtle">
-                                    <input id="us_caja" placeholder="Digite un valor" type="number"
-                                     class="valor form-control border border-success" name="us_caja" value="{{ cierre.us_caja }}" required>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td><strong>Observaciones</strong></td>
-                                <td><textarea class="form-control" id="observacion" name="obs_cierre"
-                                     placeholder="Digite una observación">{{ cierre.obs_cierre }}</textarea></td>
-                            </tr>
-                        </tbody>
-                    </table>
-                    <fieldset class="d-flex justify-content-end">
-                        <button class="save-btn btn btn-success save-btn" type="button"
-                        data-msj_create="Está seguro de actualizar este cierre en: $">Grabar</button>
-                    </fieldset>
-                </form>
+
             </div>
-        </section>
-    </main>
-</body>
+
+        </div>
+
+    </section>
 {% endblock %}

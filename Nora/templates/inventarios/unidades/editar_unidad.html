@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Agregar Unidad{% endblock %}
+
+{% block content %}
+
+    <section class="container-general d-flex flex-column gap-2 justify-content-center align-items-center p-2">
+
+        <div class="card card-shadow border border-warning border-opacity-50">
+
+            {% include "components/cards/header/title_and_tooltip.html" with add_title="Editar Unidad" tooltip_description="NOTA: Al editar una unidad de medida o abreviatura verifique que estas no sean una ya existente." %}
+
+            <div class="card-body rounded rounded-top-0 p-3 card-body-shadow border-top-0">
+
+                {% include "components/cards/body/form/add_name.html" with name_required=True btn_cancel=True input_focus=True second_field=True name_required=True for_label_input_id="nombre_unidad" name_label="Nombre unidad" input_name="nombre_unidad" input_value=unid_med.nombre input_placeholder="Digite un nombre" second_name_label="Abreviatura" second_name_required=True second_label_input_id="abreviatura" second_input_name="abreviatura_unidad" second_input_value=unid_med.abreviatura second_input_placeholder="Ingrese una abreviatura" url_btn_cancel='gestionar_unidades' data_msj_create="Está seguro de crear la unidad:" %}
+
+            </div>
+
+        </div>
+
+    </section>
+
+{% endblock %}

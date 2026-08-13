@@ -1,92 +1,113 @@
 {% extends "base.html" %}
+
 {% load static %}
+
+{% load humanize %}
+
 {% block title %}Generar Arqueo{% endblock %}
 
 {% block content %}
-    <main class="p-3 pe-0 d-flex flex-column gap-3 align-items-center" id="page" 
-    data-page="arqueos">
-        <section class="card text-bg-secondary">
-            <header class="card-header d-flex justify-content-between">
-                <h3 class="fw-bold">Arqueos</h3>
-                
-                <button class="btn btn-outline-warning" id="backButton">
-                    <i class="bi bi-arrow-90deg-left me-1"></i> Volver
-                </button>
 
-            </header>
-            <!--Filtros y busqueda-->
-            <div class="card-body">
-                <form method="get" action="">
-                    {% csrf_token %}
-                    <h5 class="fw-bold">Generar arqueo por:</h5>
-                    <div class="d-flex flex-wrap gap-2">
-                        <fieldset class="d-flex flex-wrap gap-1 filter rounded p-1">
-                            <fieldset>
-                                <label class="form-label" for="desde">Fecha desde</label>
-                                <input class="form-control" id="desde" type="date" name="fecha_inicio" 
-                                value="{{ request.GET.fecha_inicio }}">
-                            </fieldset>
-                            <fieldset class="border-start border-secondary ps-1">
-                                <label class="form-label" for="hasta">Fecha hasta</label>
-                                <input class="form-control" id="hasta" type="date" name="fecha_fin" 
-                                value="{{ request.GET.fecha_fin }}">
-                            </fieldset>
-                        </fieldset>
-                        <fieldset class="d-flex align-items-end">
-                            <button class="btn btn-outline-success border text-light" type="submit">
-                                <i class="bi bi-play me-1"></i></i>Generar
-                            </button>
-                        </fieldset>
+    <section class="container-general h-100 d-flex flex-row">
+
+        <!--Filtros-->
+        <div class="container-filters p-3">
+
+            <div class="card-shadow border border-warning border-opacity-50 card h-100">
+
+                {% include "components/cards/header/title_and_btn_action.html" with panel_title="Arqueo" btn_hide=True %}
+
+                <div class="card-body card-body-shadow bg-dark">
+
+                    <h5 class="fw-bold text-warning">Generar en el rango:</h5>
+
+                    <div class="d-flex flex-wrap">
+
+                        <form class="d-flex flex-column gap-3"
+                        method="get" 
+                        id="filtrar_registros">
+
+                            {% csrf_token %}
+                            
+                            {% include "components/cards/body/form/filter_date_range.html" %}
+
+                        </form>
+
                     </div>
-                </form>
-            </div>
-        </section>
-        <!--Tabla Arqueo-->
-        <section class="card text-bg-secondary">
-            <div class="card-body" id="data-info">
-                <table id="tabla-arqueo"  data-info="Visualizando Arqueo" class="table table-dark table-hover border">
-                    <thead class="table-secondary">
-                        <tr>
-                            <th>Concepto</th>
-                            <th>Monto</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><strong>Total Base(s)</strong></td>
-                            <td><input type="text" class="form-control format-numbers" value="{{ total_base }}" readonly></td>
-                        </tr>
-                        <tr>
-                            <td><strong>Total Retiro(s)</strong></td>
-                            <td><input type="text" class="form-control format-numbers" value="{{ total_retiros }}" readonly></td>
-                        </tr>
-                        <tr>
-                            <td><strong>Ventas Efectivo</strong></td>
-                            <td><input type="text" class="form-control format-numbers" value="{{ total_efectivo }}" readonly></td>
-                        </tr>
-                        <tr>
-                            <td><strong>Ventas Nequi</strong></td>
-                            <td><input type="text" class="form-control format-numbers" value="{{ total_nequi }}" readonly></td>
-                        </tr>
-                        <tr>
-                            <td><strong>Ventas Daviplata</strong></td>
-                            <td><input type="text" class="form-control format-numbers" value="{{ total_davip }}" readonly></td>
-                        </tr>
-                        <tr>
-                            <td><strong>Total Caja</strong></td>
-                            <td><input type="text" class="form-control format-numbers" value="{{ total_caja }}" readonly></td>
-                        </tr>
-                        <tr>
-                            <td><strong>Total Venta(s)</strong></td>
-                            <td><input type="text" class="form-control format-numbers" value="{{ total_ventas }}" readonly></td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </section>
-    </main>
-{% endblock %}
 
-{% block extra_js %}
-    <script type="module" src="{% static 'js/arqueos/main.js' %}"></script>
+                </div>
+
+                {% include "components/cards/footer/only_search_btn.html" with icon_btn="bi-play-fill" text_btn="Generar" %}
+
+            </div>
+
+        </div>
+        
+        <!--Tabla Arqueo-->
+        <div class ="container-data ps-0 p-3 w-100">
+
+            <div class="card-shadow card border border-warning border-opacity-50 h-100"
+            id="data-info">
+            
+                {% include "components/cards/header/title_and_btn_action.html" with btn_hide=True panel_title="Registros" %}
+
+                <div class="card-body card-body-shadow bg-dark d-flex justify-content-center align-items-center">
+
+                    <table class="table table-hover border-warning border-start border-end rounded-top"
+                    style="min-width: 400px !important;"
+                    id="tabla-arqueo"
+                    data-info="Visualizando Arqueo">
+                        
+                        <thead class="table-secondary">
+
+                            <tr>
+
+                                {% include "components\cards\body\table\th_forloop.html" with text="CONCEPTO" %}
+
+                                {% include "components\cards\body\table\th_btns_action.html" with text="MONTO" %}
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            {% include "components/cards/body/table/tr_arqueo.html" with text_concept="Base(s)" input_value=total_base|intcomma %}
+
+                            {% include "components/cards/body/table/tr_arqueo.html" with text_concept="Retiro(s)" input_value=total_retiros|intcomma %}
+
+                            {% include "components/cards/body/table/tr_arqueo.html" with text_concept="Ventas Efectivo" input_value=total_efectivo|intcomma %}
+
+                            {% include "components/cards/body/table/tr_arqueo.html" with text_concept="Ventas Nequi" input_value=total_nequi|intcomma %}
+
+                            {% include "components/cards/body/table/tr_arqueo.html" with text_concept="Ventas Daviplata" input_value=total_davip|intcomma %}
+
+                            {% include "components/cards/body/table/tr_arqueo.html" with text_concept="Total Caja" input_value=total_caja|intcomma %}
+                        
+                            {% include "components/cards/body/table/tr_arqueo.html" with text_concept="TOTAL VENTAS" input_value=total_ventas|intcomma %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <div class="card-footer card-hf-shadow bg-black border-warning border-opacity-50 border-top d-flex justify-content-between">
+
+                    <h5 class="fw-bold m-0 text-warning">Herramientas</h5>
+
+                    <!--TODO: Agregar botones herramientas: Calculadora, manual, etc-->
+
+                        <div class="d-flex gap-2">
+                        {% include "components/buttons/general_button.html" with btn_color="btn-light" btn_id="btn_manual" icon_class="bi-book" text_btn="Manual" %}
+                        </div>
+                    
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
 {% endblock %}

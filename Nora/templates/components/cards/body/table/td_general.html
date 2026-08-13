@@ -1,5 +1,5 @@
 {% load static %}
 
 <td class="text-start bg-secondary-subtle">
-    {{ data }}
+    {{ data }} {%  if concat_data %} ({{ concat_data }}) {% endif %}
  </td>

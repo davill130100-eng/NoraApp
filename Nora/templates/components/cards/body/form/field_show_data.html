@@ -1,0 +1,24 @@
+<fieldset class="m-3 mb-0 filter rounded p-2">
+
+    <label class="form-label text-dark">
+
+        {{ label_text }}
+
+    </label>
+
+    <div class="input-group active-border-group" id="group_monto">
+
+        <span class="input-group-text px-1 bg-black border border-dark">
+            <i class="bi {{ input_icon|default:'bi-calendar-day' }} text-orange ms-1"></i>
+        </span>
+
+        <input class="form-control border-0" 
+        {% if input_name %}name="{{ input_name }}"{% endif %}
+        type="text" 
+        value="{{ input_value }}" 
+        {% if disabled %}disabled{% else %}readonly{% endif %}
+        >
+
+    </div>
+
+</fieldset>

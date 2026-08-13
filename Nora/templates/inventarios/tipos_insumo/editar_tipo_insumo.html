@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Editar Tipo Insumo{% endblock %}
+
+{% block content %}
+
+    <section class="container-general d-flex flex-column gap-2 justify-content-center align-items-center p-2">
+
+        <div class="card card-shadow border border-warning border-opacity-50">
+
+            {% include "components/cards/header/title_and_tooltip.html" with add_title="Editar Tipo Insumo" tooltip_description="NOTA: Al editar un tipo de insumo verifique que este no sean una ya existente." %}
+
+            <div class="card-body rounded rounded-top-0 p-3 card-body-shadow border-top-0">
+
+                {% include "components/cards/body/form/add_name.html" with name_required=True btn_cancel=True input_focus=True for_label_input_id="nombre_tipo_insumo" name_label="Nombre Tipo" input_name="nombre_tipo_insumo" input_value=tp_insumo.nombre input_placeholder="Digite un nombre"  url_btn_cancel='gestionar_tipos_insumo' data_msj_create="Está seguro de actualizar el tipo de insumo:" %}
+
+            </div>
+
+        </div>
+
+    </section>
+
+{% endblock %}

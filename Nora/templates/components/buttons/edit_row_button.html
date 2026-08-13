@@ -1,11 +1,16 @@
 {% load static %}
 
-<a class="btn btn-sm btn-warning btn-oroz hover-lift shadow-inset-left-bottom clicker-btn"
-   href="{% url to_url data_id %}"
+<a class="btn btn-sm btn-{{ btn_color|default:'warning'}} btn-oroz hover-lift shadow-inset-left-bottom clicker-btn {% if add_class %}{{add_class}}{% endif %}"
+   {% if to_url and data_id %}href="{% url to_url data_id %}{% endif %}"
    data-bs-toggle="tooltip"
-   data-bs-placement="left"
-   data-bs-title="Editar">
+   data-bs-placement="{{ tooltip_place|default:'left' }}"
+   data-bs-title="{{ tooltip_title|default:'Editar'}}"
+   {% if btn_id %}
+    id="btn-{{ btn_id }}"
+    data-id="{{ btn_id }}"
+    data-name="{{ btn_name }}"
+   {% endif %}>
 
-    <i class="bi bi-pencil"></i>
+    <i class="bi {{ icon|default:'bi-pencil' }}"></i>
 
 </a>

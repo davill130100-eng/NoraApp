@@ -1,61 +1,109 @@
 {% extends "base.html" %}
+
+{% load static %}
+
+{% load humanize %}
+
 {% block title %}Ver Pedido{% endblock %}
+
 {% block content %}
-<main class="w-100 p-3 ps-2 pe-0 d-flex flex-column align-items-center gap-3" id="page" data-page="Pedidos">
-    <section class="card text-bg-secondary">
-        <header class="card-header d-flex justify-content-between">
-            <h3 class="bold">Ver Pedido</h3>
-            <button class="btn btn-outline-warning d-flex align-items-center" id="backButton">
-                <i class="bi bi-arrow-90deg-left me-2"></i> Volver
-            </button>
-        </header>
-        <div class="card-body d-flex justify-content-center align-items-center">
-            <!--Cuerpo factura-->
-            <section class="card">
-                <header class="card-header text-bg-dark d-flex justify-content-between h5">
-                    <span class="badge border border-secondary bg-navbar">
-                        Mesa {{ pedido.mesa_id }}
-                    </span>
-                    <span class="badge border border-secondary bg-success">
-                        Pedido #{{ pedido.numero_pedido }}
-                    </span> 
-                </header>
-                <div class="card-body pb-0">
-                    <table class="table table-sm table-hover table-bordered border-dark">
-                        <thead class="table-dark">
-                            <tr>
-                                <th>Cantidad</th>
-                                <th>Productos</th>
-                                <th>Precio</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for item in productos_con_cantidades  %}
-                                <tr>
-                                    <td class="text-center">{{ item.cantidad }}</td>
-                                    <td>{{ item.producto.nombre_producto }}</td>
-                                    <td class="text-center format-numbers">${{ item.total_producto }} </td>
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-                <div class="card-footer text-bg-dark d-flex justify-content-end">
-                    <div class="input-group">
-                        <span class="input-group-text text-bg-dark border border-secondary">
-                            {% if pedido.estado_pedido == 2 %}
-                                <span class="badge border border-secondary bg-success">Efectivo</span>
-                            {% elif pedido.estado_pedido == 3 %}
-                                <span class="badge border border-secondary bg-primary">Nequi</span>
-                            {% elif pedido.estado_pedido == 4 %}
-                                <span class="badge border-secondary bg-danger">Daviplata</span>
-                            {% endif %}
-                        </span>
-                        <input class="form-control text-center border-secondary format-numbers" type="text" value="{{ pedido.total_pedido }}" disabled>
+
+    <section class="container-general h-100 d-flex justify-content-center align-items-center">
+
+        <div class="card card-shadow text-bg-dark border-warning border-opacity-25">
+
+            {% include "components/cards/header/title_and_btn_action.html" with panel_title="Ver Pedido" btn_hide=True %}
+
+            <div class="card-body d-flex justify-content-center bg-black rounded align-items-center">
+
+                <div class="card">
+
+                    <div class="card-header text-bg-dark d-flex justify-content-between h5 py-2">
+
+                        {% include "components/cards/header/badge.html" with bg_color="navbar" badge_text="Mesa" concat_data=pedido.mesa_id %}
+
+                        {% include "components/cards/header/badge.html" with  badge_text="Pedido #" concat_data=pedido.numero_pedido %}
+
                     </div>
+
+                    <div class="card-body pb-0">
+
+                        <table class="table table-sm table-dark table-hover table-bordered">
+
+                            <thead class="table-secondary border-0">
+
+                                <tr>
+
+                                    {% include "components\cards\body\table\th_forloop.html" with text="#" %}
+                                    
+                                    {% include "components\cards\body\table\th_general.html" with text="CANTIDAD" %}
+
+                                    {% include "components\cards\body\table\th_general.html" with text="NOMBRE PRODUCTO" %}
+
+                                    {% include "components\cards\body\table\th_btns_action.html" with text="PRECIO" %}
+
+                                </tr>
+                                
+                            </thead>
+
+                            <tbody class="border">
+
+                                {% for item in productos_con_cantidades  %}
+
+                                    <tr>
+
+                                        {% include "components/cards/body/table/td_forloop.html" %}
+
+                                        {% include "components/cards/body/table/td_format_num.html" with data=item.cantidad %}
+
+                                        {% include "components/cards/body/table/td_general.html" with data=item.producto.nombre_producto %}
+
+                                        {% include "components/cards/body/table/td_format_num.html" with data=item.total_producto %}
+
+                                    </tr>
+
+                                {% endfor %}
+
+                            </tbody>
+                            
+                        </table>
+
+                    </div>
+
+                    <div class="card-footer text-bg-dark">
+
+                        <div class="input-group">
+
+                            <span class="input-group-text text-bg-dark border border-secondary">
+
+                                {% if pedido.estado_pedido == 2 %}
+                                    
+                                    {% include "components/cards/header/badge.html" with badge_text="Efectivo" %}
+
+                                {% elif pedido.estado_pedido == 3 %}
+
+                                    {% include "components/cards/header/badge.html" with badge_text="Nequi" bg_color="primary" %}
+
+                                {% elif pedido.estado_pedido == 4 %}
+
+                                    {% include "components/cards/header/badge.html" with badge_text="Daviplata" bg_color="danger" %}
+
+                                {% endif %}
+
+                            </span>
+
+                            <input class="form-control text-center border-secondary format-numbers bg-success-subtle" type="text" value="  {{ pedido.total_pedido }}" disabled>
+
+                        </div>
+
+                    </div>
+
                 </div>
-            </section>
+
+            </div>
+
         </div>
+
     </section>
-</main>
+
 {% endblock %}

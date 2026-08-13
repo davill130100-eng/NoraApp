@@ -3,16 +3,28 @@
  * permitidos en un input.
  *
  * Uso:
- * const limiter = new InputNumberLimiter(inputElement, 5);
- * limiter.init();
+ * const limiter = InputNumberLimiter.init(inputElement, 5);
  */
 export class InputNumberLimiter {
   /**
    * @param {HTMLInputElement} input - Input objetivo.
    * @param {number} maxLength - Cantidad máxima de dígitos permitidos.
    */
+
+
+  static init(selector, maxLength = 5) {
+      const input = document.querySelector(selector);
+
+      if (!input) return;
+
+      new InputNumberLimiter(input, maxLength).init();
+  }
+
   constructor(input, maxLength = 5) {
-    if (!(input instanceof HTMLInputElement)) {
+
+    this.input = input;
+
+    if (!(this.input instanceof HTMLInputElement)) {
       throw new Error("El argumento 'input' debe ser un HTMLInputElement.");
     }
 
@@ -20,7 +32,6 @@ export class InputNumberLimiter {
       throw new Error("El argumento 'maxLength' debe ser un número mayor a 0.");
     }
 
-    this.input = input;
     this.maxLength = maxLength;
 
     this.handleInput = this.handleInput.bind(this);

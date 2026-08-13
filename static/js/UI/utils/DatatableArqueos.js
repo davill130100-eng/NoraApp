@@ -3,28 +3,31 @@ export class ArqueoDataTable {
     /**
  * Inicializa el DataTable exclusivo para Arqueos.
  *
- * @param {string} selector 
- * - Selector CSS de la tabla.
- * @param {boolean} flag 
- * - Si es true, muestra la datatable personalizada.
+ * @param {string} selector  - Selector CSS de la tabla.
  */
-    constructor(selector, flag = false) {
 
-        if (!selector || typeof selector !== 'string') {
+    static init(selector) {
+      const selector_table = document.querySelector(selector);
+
+        if (!selector_table) return;
+
+        new ArqueoDataTable(selector_table);
+    }
+
+    constructor(selector) {
+
+        if (!selector) {
             throw new Error('Debe proporcionar un selector válido.');
         }
 
         this.selector = selector;
-        this.tableElement = document.querySelector(selector);
 
-        if (!this.tableElement) {
+        if (!this.selector) {
             throw new Error(`No se encontró la tabla: ${selector}`);
         }
 
-        this.flag = flag;
-        if(this.flag){
-            this.initialize();
-        }
+        this.initialize();
+        
     }
 
     /**
@@ -34,8 +37,7 @@ export class ArqueoDataTable {
      */
     initialize() {
 
-        const dataInfo =
-            this.tableElement.dataset.info || '';
+        const dataInfo = this.selector.dataset.info || '';
 
         $(this.selector).DataTable({
 

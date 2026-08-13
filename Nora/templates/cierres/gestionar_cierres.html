@@ -1,96 +1,168 @@
 {% extends "base.html" %}
-{% block title %}Gestionar Cierres{% endblock %}
-{% block content %}
+
+{% load static %}
+
 {% load humanize %}
-<main  class="w-100 p-3 ps-2 pe-0 d-flex flex-column gap-3" id="page"
- data-page="Cierres" data-tables="enable">
- <section class="card text-bg-secondary mb-3">
-     <div class="card-header">
-         <div class="d-flex justify-content-between">
-            <h3>Gestionar Cierres</h3>
-            <a class="btn btn-primary d-flex align-items-center" href="{% url 'agregar_cierre' %}">
-                <i class="bi bi-plus-square me-1"></i>Agregar
-            </a>
-        </div>
-    </div>
-    <!--Filtros de busqueda-->
-    <footer class="card-body">
-        <form method="get" action="#">
-            <div class="d-flex justify-content-start flex-wrap">
-                <fieldset class="m-2">
-                    <label class="form-label">Fecha Inicio</label>
-                    <input class="form-control" type="date" name="fecha_inicio" value="{{ request.GET.fecha_inicio }}">
-                </fieldset>
-                <fieldset class="m-2">
-                    <label class="form-label">Fecha Fin</label>
-                    <input class="form-control" type="date" name="fecha_fin" value="{{ request.GET.fecha_fin }}">
-                </fieldset>
-                <fieldset class="d-flex align-items-end m-2">
-                    <button class="btn btn-success" type="submit">Buscar</button>
-                </fieldset>
+
+{% block title %}Gestionar Cierres{% endblock %}
+
+{% block content %}
+
+    <section class="container-general h-100 d-flex flex-row">
+
+        <!--Filtros-->
+        <div class="container-filters p-3">
+
+            <div class="card-shadow border border-warning border-opacity-50 card h-100">
+
+                {% include "components/cards/header/title_and_btn_action.html" with panel_title="Cierres" btn_hide=True %}
+
+                <div class="card-body card-body-shadow bg-dark">
+
+                    <h5 class="fw-bold text-warning">Buscar registros por:</h5>
+
+                    <div class="d-flex flex-wrap">
+
+                        <form class="d-flex flex-column gap-3"
+                        method="get" 
+                        id="filtrar_registros">
+
+                            {% csrf_token %} 
+
+                            {% include "components/cards/body/form/filter_date_range.html" %}
+
+                        </form>
+
+                    </div>            
+
+                </div>  
+                
+                {% include "components/cards/footer/only_search_btn.html" %}
+
             </div>
-        </form>
-    </footer>
+
+        </div>
+        
+        <!--Registros Cierres de caja-->
+        <div class ="container-data ps-0 p-3 w-100">
+
+             <div class="card-shadow card border border-warning border-opacity-50 h-100">
+
+                {% include "components/cards/header/title_and_btn_action.html" with panel_title="Registros" btn_hide=True btn_url="agregar_cierre" btn_color="primary" btn_id="addBtn" btn_icon="bi-plus-square" btn_text="Agregar" %}
+
+                <div class="card-body card-body-shadow bg-dark">
+
+                    <table class="table table-dark table-hover"
+                    id="mi-tabla">
+
+                        <thead class="table-secondary text-adjust">
+
+                            <tr>
+
+                                {% include "components\cards\body\table\th_forloop.html" with text="#" %}
+
+                                {% include "components\cards\body\table\th_general.html" with text="BASE" %}
+
+                                {% include "components\cards\body\table\th_general.html" with text="RETIROS" %}
+
+                                {% include "components\cards\body\table\th_general.html" with text="EFECTIVO" %}
+
+                                {% include "components\cards\body\table\th_general.html" with text="NEQUI" %}
+
+                                {% include "components\cards\body\table\th_general.html" with text="DAVIPLATA" %}
+
+                                {% include "components\cards\body\table\th_general.html" with text="VENTAS" %}
+
+                                {% include "components\cards\body\table\th_general.html" with text="CAJA" %}
+
+                                {% include "components\cards\body\table\th_general.html" with text="VALID. CAJA" %}
+
+                                {% include "components\cards\body\table\th_general.html" with text="OBSERVACION" %}
+
+                                {% include "components\cards\body\table\th_general.html" with text="FECHA" %}
+
+                                {% include "components\cards\body\table\th_general.html" with text="ESTADO" %}
+
+                                {% include "components\cards\body\table\th_general.html" with text="RESPONSABLE" %}
+
+                                {% if request.user.is_superuser %}
+
+                                    {% include "components\cards\body\table\th_btns_action.html" with text="ACCION" %}
+
+                                {% endif %}
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            {% for cr in cierres %}
+
+                                <tr class="rounded">
+
+                                    {% include "components/cards/body/table/td_forloop.html" %}
+
+                                    {% include "components/cards/body/table/td_format_num.html" with data=cr.base_cierre %}
+
+                                    {% include "components/cards/body/table/td_format_num.html" with data=cr.retiros_cierre %}
+
+                                    {% include "components/cards/body/table/td_format_num.html" with data=cr.vEfectivo_cierre %}
+
+                                    {% include "components/cards/body/table/td_format_num.html" with data=cr.vNequi_cierre %}
+                                   
+                                    {% include "components/cards/body/table/td_format_num.html" with data=cr.vDavip_cierre %}
+                                    
+                                    {% include "components/cards/body/table/td_format_num.html" with data=cr.vTotal_cierre %}
+
+                                    {% include "components/cards/body/table/td_format_num.html" with data=cr.tCaja_cierre %}
+
+                                    {% include "components/cards/body/table/td_format_num.html" with data=cr.us_caja %}
+                                
+                                    {% include "components/cards/body/table/td_format_num.html" with data=cr.obs_cierre %}
+                               
+                                    {% include "components/cards/body/table/td_general.html" with data=cr.creado_en %}
+
+                                    {% include "components/cards/body/table/td_tooltip_date_edit.html" with data_edit=cr.actualizado_en %}
+
+                                    {% include "components/cards/body/table/td_general.html" with data=cr.usuario.username|default:"?" %}
+                                    
+                                    {% if request.user.is_superuser %}
+
+                                        <td class="text-start bg-secondary-subtle rounded-end">
+
+                                            {% include "components/buttons/edit_row_button.html" with to_url="editar_cierre" data_id=cr.id %}
+
+                                        </td>
+
+                                    {% endif %}
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <div class="card-footer card-hf-shadow bg-black border-warning border-opacity-50 border-top d-flex justify-content-between">
+
+                    <h5 class="fw-bold m-0 text-warning">Herramientas</h5>
+
+                    <!--TODO: Agregar botones herramientas: Calculadora, manual, etc-->
+
+                        <div class="d-flex gap-2">
+                        {% include "components/buttons/general_button.html" with btn_color="btn-light" btn_id="btn_manual" icon_class="bi-book" text_btn="Manual" %}
+                        </div>
+                    
+                </div>
+
+             </div>
+            
+        </div>
+
     </section>
-    <!--Tabla Cierres de caja-->
-    <section class="card text-bg-secondary p-3">
-        <table id="mi-tabla" class="table table-dark table-hover border border-secondary">
-            <thead class="table-secondary text-adjust">
-                <tr>
-                    <th class="text-start border-end border-dark">#</th>
-                    <th class="text-start">Base</th>
-                    <th class="text-start">T. Retiros</th>
-                    <th class="text-start">T. Efectivo</th>
-                    <th class="text-start">T. Nequi</th>
-                    <th class="text-start">T. Daviplata</th>
-                    <th class="text-start">T. Ventas</th>
-                    <th class="text-start">T. Caja</th>
-                    <th class="text-start">Valid. Caja</th>
-                    <th class="text-start">Observaciones</th>
-                    <th class="text-start">Fecha</th>
-                    <th class="text-start">Estado</th>
-                    <th class="text-start">Responsable</th>
-                    {% if request.user.is_superuser %}
-                        <th class="text-start">Accion</th>
-                    {% endif %}
-                </tr>
-            </thead>
-            <tbody>
-                {% for cr in cierres %}
-                    <tr>
-                        <td class="text-start border-end border-secondary">{{ forloop.counter }}</td>
-                        <td class="text-start">{{ cr.base_cierre }}</td>
-                        <td class="text-start bg-danger">{{ cr.retiros_cierre }}</td>
-                        <td class="text-start">{{ cr.vEfectivo_cierre }}</td>
-                        <td class="text-start">{{ cr.vNequi_cierre }}</td>
-                        <td class="text-start">{{ cr.vDavip_cierre }}</td>
-                        <td class="text-start bg-success">{{ cr.vTotal_cierre }}</td>
-                        <td class="text-start">{{ cr.tCaja_cierre }}</td>
-                        <td class="text-start">{{ cr.us_caja }}</td>
-                        <td class="text-start">{{ cr.obs_cierre }}</td>
-                        <td class="text-start">
-                            <i class="bi bi-calendar2-check" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="{{ cr.creado_en }}"></i>
-                        </td>
-                        <td class="text-start">
-                            {% if cr.actualizado_en %} 
-                                <i class="bi bi-pencil-square text-warning" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="{{ cr.actualizado_en }}"></i>
-                            {% else %}
-                                <i class="bi bi-check-square text-success"></i>
-                            {% endif %}
-                        </td>
-                        <td class="text-start">{{ cr.usuario.username|default:"?" }}</td>
-                        {% if request.user.is_superuser %}
-                        <td class="text-start">
-                            <a class="btn btn-sm btn-warning" href="{% url 'editar_cierre' cr.id %}"
-                            data-bs-toggle="tooltip" data-bs-placement="right" data-bs-title="Editar">
-                                <i class="bi bi-pencil"></i>
-                            </a>
-                        </td>
-                        {% endif %}
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </section>
-</main>
+
 {% endblock %}

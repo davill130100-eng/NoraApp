@@ -4,32 +4,22 @@ import { BackButtonManager } from './UI/utils/BackWindowButton.js';
 import { NumberFormatter } from './UI/utils/NumberFormatter.js';
 import { ActiveBordersGroupForm } from './UI/utils/ActiveBordersGroupForm.js';
 import { DataTableES } from './UI/utils/DatatableGeneral.js';
+import { ArqueoDataTable } from './UI/utils/DatatableArqueos.js';
 import { ConfirmationManager } from './UI/utils/ModalConfirmAction.js';
 import { ToastMessagesSweet2 } from './UI/utils/ToastMessagesSweet2.js';
+import { ElementFocus } from "./UI/utils/InputFocus.js";
+import { InputNumberLimiter } from "./UI/utils/InputNumberLimiter.js";
+import { MouseOverSimulator } from "./UI/utils/MouseOverSimulator.js";
+
 
 // ===============================
 //  CONSTANTES 
 // ===============================
 const ON = true;
-const TOOLTIP_SELECTOR = '[data-bs-toggle="tooltip"]';
-const LOTTIE_ICON_SELECTORS = [
-    { id: "principal-icon" },
-    { id: "home-icon" },
-    { id: "user-icon" },
-    { id: "ventas-icon" },
-    { id: "productos-icon" },
-    { id: "bases-icon" },
-    { id: "grupos-icon" },
-    { id: "arqueos-icon" },
-    { id: "cierres-icon" },
-    { id: "retiros-icon" },
-    { id: "mesas-icon" }
-];
-const BACK_BUTTON_SELECTOR = '#backButton';
-const FORMAT_NUMBERS_SELECTOR = '.format-numbers';
-const DATATABLE_GENERAL_SELECTOR = '#mi-tabla';
+
 const ACTIVE_BORDER_ELEMENTS = document.querySelectorAll('.active-border-group');
 const MESSAGES = document.getElementById('data-messages')?.dataset.messages;
+
 
 // ===============================
 // APLICACION
@@ -39,9 +29,9 @@ try{
     // ===============================
     // Inicializar tooltips Bootstrap
     // ===============================
-    new TooltipManager({
+    TooltipManager.init({
         enableFlag: ON, 
-        selector: TOOLTIP_SELECTOR
+        selector: '[data-bs-toggle="tooltip"]'
     });
 
     // ===============================
@@ -49,7 +39,20 @@ try{
     // ===============================
     new LottieIconManager({
         enableFlag: ON, 
-        selector: LOTTIE_ICON_SELECTORS
+        selector: [
+            { id: "principal-icon" },
+            { id: "home-icon" },
+            { id: "user-icon" },
+            { id: "ventas-icon" },
+            { id: "productos-icon" },
+            { id: "bases-icon" },
+            { id: "grupos-icon" },
+            { id: "arqueos-icon" },
+            { id: "cierres-icon" },
+            { id: "retiros-icon" },
+            { id: "mesas-icon" },
+            { id: "inventarios-icon" }
+        ]
     });
 
     // ===============================
@@ -57,13 +60,13 @@ try{
     // ===============================
     new BackButtonManager({
         enableFlag: ON,
-        selector: BACK_BUTTON_SELECTOR
+        selector: '#backButton'
     });
 
     // ===============================
     // Habilitar Formateador numerico
     // ===============================
-    new NumberFormatter(FORMAT_NUMBERS_SELECTOR);
+    new NumberFormatter('.format-numbers');
 
     // ===============================
     // Habilitar elemento enfocado
@@ -73,7 +76,12 @@ try{
     // ===============================
     // Habilitar DataTable general
     // ===============================
-    new DataTableES(DATATABLE_GENERAL_SELECTOR);
+    new DataTableES('#mi-tabla');
+
+    // ===============================
+    // Habilitar DataTable arqueo/cierres
+    // ===============================
+    ArqueoDataTable.init('#tabla-arqueo');
 
     // ===============================
     // Inicializar Modal confirmacion
@@ -111,6 +119,23 @@ try{
     // ===============================
     new ToastMessagesSweet2(MESSAGES, ON);
 
+    // ===============================
+    //  Aplicar enfoque a campo
+    // ===============================
+    ElementFocus.init('.input-focus');
+
+    // ===============================
+    //  Limitar campo numerico
+    // ===============================
+    InputNumberLimiter.init("#monto", 10);
+    InputNumberLimiter.init(".limit-number", 3);
+
+    // ===============================
+    //  Anunciar tooltip informativo
+    // ===============================
+    MouseOverSimulator.init("#show_tip", 1000);
+
 }catch(err){
     console.error(err);
 }
+

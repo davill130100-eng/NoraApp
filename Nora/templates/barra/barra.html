@@ -9,24 +9,34 @@
 {% endblock %}
 
 {% block content %}
+
     <section class="mesas-container"
     id="data-url" 
     data-url="{% url 'obtener_mesas' %}">
+
         {% for mesa in mesas %}
+
             <a class="link-underline link-underline-opacity-0  mesa-{{ mesa.numero_mesa }}"
             href="#">
 
                 <div class="card-mesa card text-warning border-warning border-opacity-25 {% if mesa.numero_mesa in barras %} bg-secondary-subtle {% endif %}">
                    
                     <div class="card-header">
+
                         <span class="badge text-bg-warning rounded-pill border-light border-opacity-50 mesa-badge d-none shadow-inset-left-bottom">
+
                             <i class="bi bi-currency-dollar me-1"></i>
+
                             <small class="me-1 format-number">{{ mesa.total_pedido|intcomma }}</small>
+
                         </span>
+
                         <img src="{% static 'img/logo.png' %}" class="card-img-top">
+
                     </div>
 
                     <div class="card-body border-top text-center py-2 px-0">
+
                         <h4 class="m-0">
                             {% if mesa.numero_mesa in barras %}
                                 Llevar {{ mesa.numero_barra }}
@@ -34,18 +44,25 @@
                                 Mesa {{ mesa.numero_mesa }}
                             {% endif %}
                         </h4>
+
                         <p class="m-0">{% if mesa.estado_mesa == 1 %}Ocupada{% else %}Disponible{% endif %}</p>
+
                     </div>
                     
                 </div>
 
             </a>
+
         {% endfor %}
+
     </section>
+
 {% endblock %}
 
 {% block extra_js %}
+
     <script type="module" src="{% static 'js/barra/main.js' %}"></script>
+
 {% endblock %}
 
 

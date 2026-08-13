@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Editar Insumo{% endblock %}
+
+{% block content %}
+
+    <section class="container-general d-flex flex-column gap-2 justify-content-center align-items-center p-2">
+
+        <div class="card card-shadow border border-warning border-opacity-50">
+
+            {% include "components/cards/header/title_and_tooltip.html" with add_title="Editar Insumo" tooltip_description="NOTA: Al editar un insumo verifique que este no sea uno ya existente." %}
+
+            <div class="card-body rounded rounded-top-0 p-3 card-body-shadow border-top-0">
+
+                 <form method="post">
+
+                    {% csrf_token %}
+
+                    <div class="form-general-content">
+
+                        {% include "components/cards/body/form/input_form.html" with for_label_input_id="nombre_insumo" name_label="Nombre Insumo" name_required=True input_focus=True input_name="nombre_insumo" input_value=insumo.nombre %}
+
+                        <fieldset class="filter rounded p-2">
+
+                            <label class="form-label m-0 mt-1 " 
+                            for="tipo_insumo">
+
+                                Tipo Insumo
+                                
+                                <span class="text-danger">*</span>
+
+                            </label>
+
+                            <div class="input-group active-border-group">
+
+                                <select class="form-select border-0" 
+                                id="tipo_insumo" 
+                                name="tipo_insumo">
+
+                                    <option value="">Todos</option>
+
+                                    {% for ti in tipos_insumo %}
+
+                                        <option value="{{ ti.id }}" {% if ti.id == insumo.tipo.id %}selected{% endif %}>
+
+                                            {{ ti.nombre }}
+
+                                        </option>
+
+                                    {% endfor %}
+
+                                </select>
+
+                            </div>
+
+                        </fieldset>
+
+                        <fieldset class="filter rounded p-2">
+
+                            <label class="form-label m-0 mt-1" 
+                            for="unid_medida">
+
+                                Unidad Medida
+                            
+                                <span class="text-danger">*</span>
+
+                            </label>
+
+                            <div class="input-group active-border-group">
+
+                                <select class="form-select border-0" 
+                                id="unid_medida" 
+                                name="unid_medida">
+
+                                    <option value="">Todos</option>
+
+                                    {% for um in unidades_medida %}
+
+                                        <option value="{{ um.id }}" {% if um.id == insumo.unidad_medida.id %}selected{% endif %} title="{{ um.nombre }}">
+
+                                            {{ um.abreviatura }}
+
+                                        </option>
+
+                                    {% endfor %}
+
+                                </select>
+
+                            </div>
+
+                        </fieldset>
+
+                        {% include "components/cards/body/form/submit_cancel_btns.html" with btn_cancel=True btn_save_text="Actualizar" url_btn_cancel="gestionar_insumos" data_msj_create="Está seguro de actualizar este insumo" %}
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </section>
+
+{% endblock %}

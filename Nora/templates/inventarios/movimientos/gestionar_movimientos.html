@@ -1,0 +1,338 @@
+{% extends "base.html" %}
+
+{% load static %}
+
+{% block title %}Gestionar Movimientos{% endblock %}
+
+{% block content %}
+
+    <section class="container-general h-100 d-flex flex-row">
+
+        <!--Filtros movimientos-->
+        <div class="container-filters p-3">
+
+            <div class="card-shadow border border-warning border-opacity-50 card h-100">
+
+                {% include "components/cards/header/title_and_btn_action.html" with panel_title="Inventario" btn_hide=False btn_color="warning" btn_id="backButton" btn_icon="bi-arrow-90deg-left" btn_text="Volver" %}
+
+                 <div class="card-body card-body-shadow bg-dark">
+
+                    <h5 class="fw-bold text-warning">Buscar registros por:</h5>
+
+                    <div class="d-flex flex-wrap">
+
+                        <form class="d-flex flex-column gap-3"
+                        method="get" 
+                        id="filtrar_registros">
+
+                            {% csrf_token %} 
+
+                            {% include "components/cards/body/form/filter_name.html" with lable_for_input_id="buscar_insumo" input_focus=True label_text="Nombre Insumo" input_name="q" input_value=query input_placeholder="Digitar nombre" %}
+
+                            {% include "components/cards/body/form/filter_date_range.html" %}
+
+
+                        </form>
+
+                    </div>
+
+                </div>
+
+                {% include "components/cards/footer/only_search_btn.html" %}
+
+            </div>
+
+        </div>
+
+        <!--Tabla movimientos-->
+        <div class ="container-data ps-0 p-3 w-100">
+
+            <div class="card-shadow card border border-warning border-opacity-50 h-100">
+
+                {% include "components/cards/header/title_and_btn_action.html" with panel_title="Registros" %}
+
+                <div class="card-body card-body-shadow bg-dark">
+
+                    <table class="table table-dark table-hover"
+                    id="mi-tabla">
+
+                        <thead class="table-secondary">
+
+                            <tr>
+
+                                {% include "components\cards\body\table\th_forloop.html" with text="#" %}
+
+                                {% include "components\cards\body\table\th_general.html" with text="NOMBRE INSUMO" %}
+
+                                {% include "components\cards\body\table\th_general.html" with text="CANTIDAD" %}
+
+                                {% if request.user.is_superuser %}
+
+                                    {% include "components\cards\body\table\th_general.html" with text="ULTIMO MOVIMIENTO" %}
+
+                                    {% include "components\cards\body\table\th_general.html" with text="RESPONSABLE" %}
+
+                                    {% include "components\cards\body\table\th_btns_action.html" with text="ACCION" %}
+
+                                {% endif %}
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            {% for ins in insumos %}
+
+                                <tr class="rounded">
+
+                                    {% include "components/cards/body/table/td_forloop.html" %}
+
+                                    {% include "components/cards/body/table/td_general.html" with data=ins.nombre %}
+
+                                    <td class="text-start bg-secondary-subtle {% if ins.stock < 1 %}text-orange{% else %}text-greenlight{% endif %}">
+
+                                        {{ ins.stock }} ({{ ins.unidad_medida.abreviatura }})
+
+                                    </td>
+
+                                    {% if request.user.is_superuser %}
+
+                                        {% include "components/cards/body/table/td_general.html" with data=ins.actualizado_en %}
+                                        
+                                        {% include "components/cards/body/table/td_general.html" with data=ins.usuario.username|default:"?" %}
+
+                                        <td class="text-start bg-secondary-subtle rounded-bottom-1 rounded-start-0">
+
+                                            {% include "components/buttons/edit_row_button.html" with btn_color="success"  tooltip_title="Registrar" icon="bi-plus-slash-minus" btn_id=ins.id btn_name=ins.nombre add_class="btn_registrar" %}
+
+                                        </td>
+
+                                    {% endif %}
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <div class="card-footer card-hf-shadow bg-black border-warning border-opacity-50 border-top d-flex justify-content-between">
+
+                    <h5 class="fw-bold m-0 text-warning">Herramientas</h5>
+
+                    <!--TODO: Agregar botones herramientas: Calculadora, manual, etc-->
+
+                        <div class="d-flex gap-2">
+                        {% include "components/buttons/general_button.html" with btn_color="btn-light" btn_id="btn_manual" icon_class="bi-book" text_btn="Manual" %}
+                        </div>
+                    
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <!--TODO: Añadir clase como exportable y configurarla desde el main global / Añadir un boton "VER" para visulaizar el historial de movimientos por insumo, crear vista.-->
+
+{% endblock %}
+
+{% block extra_js %}
+
+    <script>
+
+
+        class ModalFormulario {
+
+            constructor(selectorBoton) {
+                this.botones = document.querySelectorAll(selectorBoton);
+
+                if (this.botones.length === 0) {
+                    return;
+                }
+
+                this.inicializar();
+            }
+
+            inicializar() {
+                this.botones.forEach((boton) => {
+                    boton.addEventListener('click', () => {
+                        const idRegistro = boton.dataset.id;
+                        const nameRegistro = boton.dataset.name;
+
+                        this.abrirModal(idRegistro, nameRegistro);
+                    });
+                });
+            }
+
+            abrirModal(idRegistro, nameRegistro) {
+                Swal.fire({
+                    title: `INSUMO: ${nameRegistro}`,
+                    html: `
+                        <form id="formMovimiento" action="{% url 'registrar_movimiento' %}" method="POST" class="d-flex flex-column gap-2">
+
+                            {% csrf_token %}
+
+                            <input value="${idRegistro}" name="insumo" class="d-none">
+
+                            <fieldset class="filter rounded p-2 d-flex flex-row gap-2 text-dark">
+
+                                <h5 class="fw-bold text-start text-dark m-0">
+                                    Tipo de movimiento:
+                                </h5>
+
+                                <label class="badge bg-success-subtle border border-success">
+
+                                    <input
+                                        type="radio"
+                                        name="tipo"
+                                        value="entrada"
+                                        checked
+                                        required
+                                    >
+                                    Entrada
+
+                                </label>
+
+                                <label class="badge bg-danger-subtle border border-danger">
+
+                                    <input
+                                        type="radio"
+                                        name="tipo"
+                                        value="salida"
+                                        required
+                                    >
+                                    Salida
+
+                                </label>
+
+                            </fieldset>
+
+                            <fieldset class="filter rounded p-2">
+
+                                <div class="input-group active-border-group">
+
+                                    <span class="input-group-text px-1 bg-black border border-dark text-orange">
+                                        CANTIDAD:
+                                    </span>
+
+                                    <input
+                                        type="text"
+                                        id="valor"
+                                        name="cantidad"
+                                        class="form-control border-0 input-focus"
+                                        placeholder="Ingrese el valor"
+                                        maxlength="100"
+                                        required
+                                        autocomplete="off"
+                                    >
+                                </div> 
+
+                            </fieldset>
+
+                            <fieldset class="filter rounded p-2">
+
+                                <div class="input-group active-border-group">
+
+                                    <span class="input-group-text px-1 bg-black border border-dark text-orange">
+                                        OBSERVACION:
+                                    </span>
+
+                                    <input
+                                        type="text"
+                                        id="observacion"
+                                        name="observacion"
+                                        class="form-control border-0"
+                                        placeholder="Ingrese una observación"
+                                        maxlength="100"
+                                        style="resize: none;"
+                                    >
+                                
+                                </div>
+
+                            </fieldset>
+                        </form>
+                    `,
+                    background: '#010101',
+                    color: '#daa404',
+                    customClass: {
+                        popup: 'custom-swal-inventario'
+                    },
+                    showCancelButton: true,
+                    confirmButtonText:
+                        '<i class="bi bi-check-circle"></i> Confirmar',
+                    cancelButtonText:
+                        '<i class="bi bi-x-circle"></i> Cancelar',
+                    focusConfirm: false,
+
+                    didOpen: () => {
+                        const valor = document.getElementById('valor');
+
+                        valor.addEventListener('input', (event) => {
+                            event.target.value = event.target.value.replace(
+                                /[^\p{L}\p{N}.,\s]/gu,
+                                ''
+                            );
+                        });
+                    },
+
+                    preConfirm: () => {
+                        const form = document.getElementById('formMovimiento');
+
+                        const tipo = form.querySelector(
+                            'input[name="tipo"]:checked'
+                        );
+
+                        const cantidad = document.getElementById('valor').value.trim();
+
+                        const observacion = document
+                            .getElementById('observacion')
+                            .value
+                            .trim();
+
+                        if (!tipo) {
+                            Swal.showValidationMessage(
+                                'Debe seleccionar Entrada o Salida'
+                            );
+                            return false;
+                        }
+
+                        if (!cantidad) {
+                            Swal.showValidationMessage(
+                                'El campo cantidad es obligatorio'
+                            );
+                            return false;
+                        }
+
+                        // Validar cantidad numérica
+                        const cantidadNormalizada = cantidad.replace(',', '.');
+
+                        if (isNaN(cantidadNormalizada) || Number(cantidadNormalizada) <= 0) {
+                            Swal.showValidationMessage(
+                                'La cantidad debe ser un número mayor a 0'
+                            );
+                            return false;
+                        }
+
+                        return true;
+                    }
+                }).then((resultado) => {
+                    if (resultado.isConfirmed) {
+                        const form = document.getElementById('formMovimiento');
+
+                        form.submit();
+                    }
+                });
+            }
+        }
+
+        new ModalFormulario('.btn_registrar');
+
+    </script>
+
+{% endblock %}

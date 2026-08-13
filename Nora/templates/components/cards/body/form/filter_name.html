@@ -1,0 +1,27 @@
+<div class="filter-field d-flex justify-content-start">
+
+    <fieldset class="filter rounded p-2">
+
+        <label class="form-label m-0" for="{{ lable_for_input_id }}">
+            {{ label_text }}
+        </label>
+
+        <div class="input-group active-border-group">
+
+            <span class="input-group-text px-1 bg-black border border-dark">
+                <i class="bi {{ input_icon|default:'bi-alphabet-uppercase' }} text-orange ms-1"></i>
+            </span>
+
+            <input class="form-control border-0 {% if input_focus %}input-focus{% endif %} {% if limit_num %}limit-number{% endif %}" 
+            id="{{ lable_for_input_id }}" 
+            name="{{ input_name }}" 
+            value="{{ input_value }}" 
+            type="text" 
+            placeholder="{{ input_placeholder }}"
+            autocomplete="off">
+
+        </div>
+
+    </fieldset>
+   
+</div>

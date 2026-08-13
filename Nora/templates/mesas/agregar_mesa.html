@@ -1,28 +1,23 @@
 {% extends "base.html" %}
+
 {% block title %}Agregar Mesa{% endblock %}
+
 {% block content %}
-    <main class="d-flex justify-content-center align-items-center flex-column mt-5" id="page"
-    data-page="Mesas" data-key_create="enable">
-        <section class="card text-bg-secondary mb-3">
-            <header class="card-header">
-                <h3>Agregar Mesa</h3>
-            </header>
-            <div class="card-body">
-                <form method="post">
-                    {% csrf_token %}
-                    <div class="d-flex flex-column">
-                        <fieldset class="m-2">
-                            <label class="form-label" for="numero_mesa">Número de mesa:</label>
-                            <input class="valor form-control" type="number" id="numero_mesa" name="numero_mesa" value="{{ mesa.numero_mesa }}" placeholder="Digite un numero" required>
-                        </fieldset>
-                        <div class="d-flex align-items-end justify-content-between m-2">
-                            <a class="btn btn-danger" href="{% url 'gestionar_mesas' %}">Cancelar</a>
-                            <button class="save-btn btn btn-success" type="submit"
-                            data-msj_create="Está seguro de grabar esta mesa como: ">Guardar</button>
-                        </div>
-                    </div>
-                </form>
+
+    <section class="container-general d-flex flex-column gap-2 justify-content-center align-items-center p-2">
+
+        <div class="card card-shadow border border-warning border-opacity-50">
+
+            {% include "components/cards/header/title_and_tooltip.html" with add_title="Agregar Mesa" tooltip_description="NOTA: Al agregar una mesa asegurese de no crear una ya existente. Las mesas 100 a 105 estan excluidas para barras de llevar" %}
+
+            <div class="card-body rounded rounded-top-0 p-3 card-body-shadow border-top-0">
+
+                {% include "components/cards/body/form/add_name.html" with name_required=True btn_cancel=True input_focus=True limit_num=True for_label_input_id="numero_mesa" name_label="Número de mesa" input_name="numero_mesa" input_value=mesa.numero_mesa input_placeholder="Digite un número" input_icon="bi-123" url_btn_cancel='gestionar_mesas' data_msj_create="¿Está seguro de crear la mesa:" %}
+
             </div>
-        </section>
-    </main>
+
+        </div>
+
+    </section>
+
 {% endblock %}

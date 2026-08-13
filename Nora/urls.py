@@ -28,7 +28,32 @@ urlpatterns = [
     path('productos/agregar/', views.agregar_producto, name='agregar_producto'),
     path('productos/editar/<int:producto_id>/', views.editar_producto, name='editar_producto'),
     path('productos/eliminar/<int:producto_id>/', views.eliminar_producto, name='eliminar_producto'),
-    
+
+    #Inventarios
+    path('inventarios/principal/', views.gestionar_inventarios, name='gestionar_inventarios'),
+
+    #Unidades Medida
+    path('inventarios/unidades/', views.gestionar_unidades_medida, name='gestionar_unidades'),
+    path('inventarios/unidades/agregar/', views.agregar_unidad, name='agregar_unidad'),
+    path('inventarios/unidades/editar/<int:unidad_id>/', views.editar_unidad, name='editar_unidad'),
+    path('inventarios/unidades/eliminar/<int:unidad_id>/', views.eliminar_unidad, name='eliminar_unidad'),
+
+    #Tipos Insumo
+    path('inventarios/tipos_insumo/', views.gestionar_tipos_insumo, name='gestionar_tipos_insumo'),
+    path('inventarios/tipos_insumo/agregar/', views.agregar_tipo_insumo, name='agregar_tipo_insumo'),
+    path('inventarios/tipos_insumo/editar/<int:tp_insumo_id>/', views.editar_tipo_insumo, name='editar_tipo_insumo'),
+    path('inventarios/tipos_insumo/eliminar/<int:tp_insumo_id>/', views.eliminar_tipo_insumo, name='eliminar_tipo_insumo'),
+
+    #Insumos
+    path('inventarios/insumos/', views.gestionar_insumos, name='gestionar_insumos'),
+    path('inventarios/insumos/agregar/', views.agregar_insumo, name='agregar_insumo'),
+    path('inventarios/insumos/editar/<int:insumo_id>/', views.editar_insumo, name='editar_insumo'),
+    path('inventarios/insumos/eliminar/<int:insumo_id>/', views.eliminar_insumo, name='eliminar_insumo'),
+
+    #Movimientos
+    path('inventarios/movimientos/', views.gestionar_movimientos, name='gestionar_movimientos'),
+    path('inventarios/movimientos/registrar/', views.registrar_movimiento, name='registrar_movimiento'),
+
     #Grupos
     path('grupos/', views.gestionar_grupos, name='gestionar_grupos'),
     path('grupos/agregar/', views.agregar_grupo, name='agregar_grupo'),

@@ -1,0 +1,20 @@
+<fieldset class="btns-action d-flex {% if btn_cancel %} justify-content-between {% else %} justify-content-center {% endif %} align-items-center gap-2">
+
+    {% if btn_cancel %}
+        <a class="btn-cancel btn btn-danger border shadow-inset-left-bottom hover-lift clicker-btn rounded-circle"
+        href="{% if url_btn_cancel %}{% url url_btn_cancel %}{% else %} # {% endif %}">
+
+            <i class="bi bi-x-circle me-1"></i>Cancelar
+
+        </a>
+    {% endif %}
+
+    <button class="btn-save btn btn-success border save-btn shadow-inset-left-bottom hover-lift clicker-btn rounded-circle" type="button" 
+    data-msj_create="{{ data_msj_create }}">
+
+        <i class="bi {{ btn_save_icon|default:'bi-save2' }} me-1"></i>
+        {{ btn_save_text|default:"Guardar" }}
+
+    </button>
+
+</fieldset>

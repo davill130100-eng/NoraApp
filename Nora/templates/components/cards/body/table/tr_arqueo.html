@@ -1,0 +1,32 @@
+<tr class="{% if rounded %}rounded{% endif %}">
+
+    <td class="border border-warning border-end bg-secondary-subtle fw-bold">
+
+        <strong>
+
+            {{ text_concept }}
+
+        </strong>
+        
+    </td>
+
+    <td class="bg-warning-subtle">
+
+        <div class="input-group active-border-group border border-warning border-opacity-25 rounded">
+
+            <span class="input-group-text px-1 bg-black border border-dark">
+
+                <i class="bi {{ input_icon|default:'bi-currency-dollar' }} text-{{ icon_color|default:'orange' }} ms-1"></i>
+                
+            </span>
+
+            <input class="form-control format-number border-0"
+            id="{{ input_id }}" 
+            value="{{ input_value }}" 
+            readonly >
+
+        </div>
+
+    </td>
+
+</tr>

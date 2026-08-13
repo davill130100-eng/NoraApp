@@ -4,50 +4,22 @@
 
 {% block title %}Agregar Retiro{% endblock %}
 
-{% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/retiros/styles.css' %}">
-{% endblock %}
-
 {% block content %}
-    <section class="retiros-container d-flex flex-column gap-2 justify-content-center align-items-center p-2">
+
+    <section class="container-general d-flex flex-column gap-2 justify-content-center align-items-center p-2">
+
         <div class="card card-shadow border border-warning border-opacity-50">
             
-            {% include "components/cards/header/title_and_tooltip.html" with add_title="Agregar Retiro" tooltip_description="Ingrese el monto y motivo del retiro." %}
+            {% include "components/cards/header/title_and_tooltip.html" with add_title="Agregar Retiro" tooltip_description="NOTA: Al agregar un retiro es obligatorio ingresar el monto y su observacion." %}
            
             <div class="card-body rounded rounded-top-0 p-3 card-body-shadow border-top-0">
-                <form method="post">
-                    {% csrf_token %}
-                    <div class="retiros-form-content">
-                        
-                        <fieldset class="rounded filter border border-0 p-1">
-                            <label class="form-label" for="valor">Valor:</label>
-                            <input class="valor form-control" type="number" id="valor" 
-                            name="retiro_monto" placeholder="Digite un monto" required>
-                        </fieldset>
 
-                        <fieldset class="filter rounded p-1">
-                            <label class="form-label" for="observacion">Observación:</label>
-                            <textarea class="form-control" id="observacion" name="retiro_observacion" 
-                            placeholder="Digite una observación" required></textarea>
-                        </fieldset>
+                {% include "components/cards/body/form/add_monto_and_observation.html" with input_focus=True monto_required=True monto_input_name="retiro_monto" obs_name="retiro_observacion" obs_required=True btn_cancel=True url_btn_cancel="gestionar_retiros" data_msj_create="Está seguro de crear este retiro en $:" %}
 
-                        <fieldset class="d-flex justify-content-between gap-2">
-                            <a class="btn btn-outline-danger border border-dark text-dark fw-bold"
-                            href="{% url 'gestionar_retiros' %}">
-                                <i class="bi bi-x-circle me-1"></i>Cancelar
-                            </a>
-                            <button class="btn btn-outline-success border text-light save-btn" type="submit" 
-                            data-msj_create="Está seguro de grabar este retiro en $:">
-                                <i class="bi bi-save2 me-1"></i>Guardar
-                            </button>
-                        </fieldset>
-
-                    </div>
-                </form>
             </div>
 
         </div>
-    </section>
-{% endblock %}
 
-<!--TODO: Reestructurar plantillas a partir de componentes-->
+    </section>
+
+{% endblock %}

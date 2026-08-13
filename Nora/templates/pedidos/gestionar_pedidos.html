@@ -1,129 +1,195 @@
 {% extends "base.html" %}
+
+{% load static %}
+
+{% load humanize %}
+
 {% block title %}Gestionar Pedidos{% endblock %}
+
 {% block content %}
-    <main class="w-100 p-3 ps-2 pe-0 d-flex flex-column gap-3" id="page" 
-    data-page="Pedidos" data-tables="enable"  data-key_delete="enable">
-        <section class="card text-bg-secondary">
-            <div class="card-header d-flex justify-content-between">
-                <h3 class="fw-bold">Gestionar Pedidos</h3>
-                <button class="btn btn-outline-warning" id="backButton">
-                    <i class="bi bi-arrow-90deg-left me-1"></i> Volver
-                </button>
-            </div>
-            <!--Filtros de busqueda-->
-            <div class="card-body">
-                <form method="get">
-                    {% csrf_token %}
-                    <h5 class="fw-bold">Busca registros por:</h5>
-                    <div class="d-flex flex-wrap gap-2">
-                        <fieldset class="filter rounded p-1">
-                            <label class="form-label" for="buscar_pedidos" >Pedido</label>
-                            <input  class="form-control" id="buscar_pedidos"  type="number" name="q"  
-                            value="{{ query }}" placeholder="Digite un número..." autocomplete="off">
-                        </fieldset>
-                        <fieldset class="filter rounded p-1">
-                            <label class="form-label" for="medio_pago">Medio de pago</label>
-                            <select class="form-select" id="medio_pago"  name="medio_pago">
-                                <option value="">Seleccionar</option>
-                                <option value="2" {% if estado == "2" %}selected{% endif %}>Efectivo</option>
-                                <option value="3" {% if estado == "3" %}selected{% endif %}>Nequi</option>
-                                <option value="4" {% if estado == "4" %}selected{% endif %}>Daviplata</option>
-                            </select>
-                        </fieldset>
-                        <fieldset class="d-flex flex-wrap gap-1 filter rounded p-1">
-                            <fieldset>
-                                <label class="form-label" for="desde">Fecha desde</label>
-                                <input class="form-control" id="desde" type="date" name="fecha_inicio" 
-                                value="{{ request.GET.fecha_inicio }}">
+
+    <section class="container-general h-100 d-flex flex-row">
+
+        <!--Filtros-->
+        <div class="container-filters p-3">
+
+            <div class="card-shadow border border-warning border-opacity-50 card h-100">
+
+                {% include "components/cards/header/title_and_btn_action.html" with panel_title="Pedidos" btn_hide=True d_none=True %}
+
+                <div class="card-body card-body-shadow bg-dark h-100">
+
+                    <h5 class="fw-bold text-warning">Buscar registros por:</h5>
+
+                    <div class="form-container">
+
+                        <!--TODO: START RESSPONSIVE-->
+                        <form class="form-filters"
+                        method="get" 
+                        id="filtrar_registros">
+
+                            {% csrf_token %} 
+
+                            {% include "components/cards/body/form/filter_name.html" with lable_for_input_id="monto" input_focus=True label_text="Numero pedido" input_name="q" input_value=query input_icon="bi-123" input_placeholder="Digitar numero" %}
+
+                            {% include "components/cards/body/form/filter_date_range.html" %}
+
+                            <fieldset class="filter rounded p-2 filter-field" style="height: 80px;">
+                                
+                                <label class="form-label m-0" for="medio_pago">
+                                    Medio de pago
+                                </label>
+
+                                <select class="form-select" id="medio_pago"  name="medio_pago">
+                                    <option value="">Seleccionar</option>
+                                    <option value="2" {% if estado == "2" %}selected{% endif %}>Efectivo</option>
+                                    <option value="3" {% if estado == "3" %}selected{% endif %}>Nequi</option>
+                                    <option value="4" {% if estado == "4" %}selected{% endif %}>Daviplata</option>
+                                </select>
+
                             </fieldset>
-                            <fieldset class="border-start border-secondary ps-1">
-                                <label class="form-label" for="hasta">Fecha hasta</label>
-                                <input class="form-control" id="hasta" type="date" name="fecha_fin" 
-                                value="{{ request.GET.fecha_fin }}">
-                            </fieldset>
-                        </fieldset>
-                        <fieldset class="d-flex align-items-end">
-                            <button class="btn btn-outline-success border text-light" type="submit">
-                                <i class="bi bi-search me-1"></i></i>Buscar
-                            </button>
-                        </fieldset>
+                        
+                        </form>
+                        <!--TODO: END RESSPONSIVE-->
+
                     </div>
-                </form>
+
+                </div>
+
+                {% include "components/cards/footer/only_search_btn.html" %}
+
             </div>
-        </section>
-        <section class="card text-bg-secondary p-3">
-            <!--Tabla pedidos-->
-            <table id="mi-tabla" class="table table-dark 
-            table-hover border border-secondary">
-                <thead class="table-secondary text-truncate">
-                    <tr>
-                        <th class="text-start border-end border-dark">#</th>
-                        <th class="text-start">Pedido</th>
-                        <th class="text-start">Mesa</th>
-                        <th class="text-start">Total</th>
-                        <th class="text-start">Medio de pago</th>
-                        <th class="text-start">Entró</th>
-                        <th class="text-start">Finalizó</th>
-                        {% if request.user.is_superuser %}
-                            <th class="text-start">Responsable</th>
-                        {% endif %}
-                        <th class="text-start">Acción</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for pedido in pedidos %}
-                        {% if pedido.estado_pedido != 1 %} 
+
+        </div>
+
+        <!--Tabla Pedidos-->
+        <div class ="container-data ps-0 p-3 w-100">
+
+            <div class="card-shadow card border border-warning border-opacity-50 h-100">
+
+                {% include "components/cards/header/title_and_btn_action.html" with btn_hide=True panel_title="Registros" %}
+
+                <div class="card-body card-body-shadow bg-dark">
+
+                    <table class="table table-dark table-hover"
+                    id="mi-tabla">
+                        
+                        <thead class="table-secondary">
+
                             <tr>
-                                <td class="text-start border-end border-secondary">{{ forloop.counter }}</td>
-                                <td class="text-start">{{ pedido.numero_pedido }}</td>
-                                <td class="text-start">{{ pedido.mesa_id }}</td>
-                                <td class="text-start format-numbers"> {{ pedido.total_pedido }}</td>
-                                <td class="text-start">
-                                    {% if pedido.estado_pedido == 2 %}
-                                        <span class="badge border border-success text-success">Efectivo</span>
-                                    {% elif pedido.estado_pedido == 3 %}
-                                        <span class="badge border border-primary text-primary">Nequi</span>
-                                    {% elif pedido.estado_pedido == 4 %}
-                                        <span class="badge border border-danger text-danger">Daviplata</span>
-                                    {% endif %}
-                                </td>
-                                <td class="text-start text-orange">
-                                    <i class="bi bi-box-arrow-in-down-left" data-bs-toggle="tooltip"
-                                     data-bs-placement="top" data-bs-title="{{ pedido.creado_en }}"></i>
-                                </td>
-                                <td class="text-start text-secondary">
-                                    <i class="bi bi-box-arrow-up-right" data-bs-toggle="tooltip" 
-                                    data-bs-placement="top" data-bs-title="{{ pedido.actualizado_en }}"></i>
-                                </td>
+
+                                {% include "components\cards\body\table\th_forloop.html" with text="#" %}
+
+                                {% include "components\cards\body\table\th_general.html" with text="PEDIDO" %}
+
+                                {% include "components\cards\body\table\th_general.html" with text="MESA" %}
+
+                                {% include "components\cards\body\table\th_general.html" with text="TOTAL" %}
+
+                                {% include "components\cards\body\table\th_general.html" with text="MEDIO DE PAGO" %}
+
+                                {% include "components\cards\body\table\th_general.html" with text="ENTRÓ" %}
+
+                                {% include "components\cards\body\table\th_general.html" with text="FINALIZÓ" %}
+
                                 {% if request.user.is_superuser %}
-                                    <td class="text-start">{{ pedido.usuario.username|default:"?" }}</td>
+
+                                    {% include "components\cards\body\table\th_general.html" with text="RESPONSABLE" %}
+
                                 {% endif %}
-                                    <td>
-                                    <a class="btn btn-sm btn-outline-light btn-action"  data-bs-toggle="tooltip" 
-                                    data-bs-placement="left" 
-                                    data-bs-title="Ver" href="{% url 'ver_pedido' pedido.numero_pedido %}">
-                                        <i class="bi bi-eye"></i>
-                                    </a>
-                                    {% if request.user.is_superuser %}
-                                        <a class="btn btn-sm btn-outline-warning  btn-action" data-bs-toggle="tooltip" 
-                                        data-bs-placement="top" 
-                                        data-bs-title="Editar" href="{% url 'editar_pedido' pedido.numero_pedido %}"
-                                         >
-                                            <i class="bi bi-pencil"></i>
-                                        </a>
-                                        <a class="btn btn-sm btn-outline-danger btn-action delete-btn"
-                                            data-delete_url="eliminar/{{ pedido.numero_pedido }}/"
-                                            data-msj_delete="Está seguro que desea eliminar el pedido: {{ pedido.numero_pedido }}"
-                                            data-bs-toggle="tooltip" data-bs-placement="right" data-bs-title="Eliminar">
-                                            <i class="bi bi-trash"></i>
-                                        </a>
-                                    {% endif %}
-                                </td>
+
+                                {% include "components\cards\body\table\th_btns_action.html" with text="ACCION" %}
+
                             </tr>
-                        {% endif %}
-                    {% endfor %}
-                </tbody>
-            </table>
-        </section>
-    </main>
+
+                        </thead>
+                        
+                        <tbody>
+
+                            {% for pedido in pedidos %}
+
+                                {% if pedido.estado_pedido != 1 %} 
+
+                                    <tr class="rounded">
+
+                                        {% include "components/cards/body/table/td_forloop.html" %}
+
+                                        {% include "components/cards/body/table/td_format_num.html" with data=pedido.numero_pedido %}
+
+                                        {% include "components/cards/body/table/td_format_num.html" with data=pedido.mesa_id %}
+
+                                        {% include "components/cards/body/table/td_format_num.html" with data=pedido.total_pedido %}
+
+                                        <td class="text-start bg-secondary-subtle">
+
+                                            {% if pedido.estado_pedido == 2 %}
+
+                                                {% include "components/cards/body/table/td_span_tp_pedido.html" with span_text="Efectivo" span_color="success" %}
+
+                                            {% elif pedido.estado_pedido == 3 %}
+
+                                                {% include "components/cards/body/table/td_span_tp_pedido.html" with span_text="Nequi" span_color="primary" %}
+
+                                            {% elif pedido.estado_pedido == 4 %}
+
+                                                {% include "components/cards/body/table/td_span_tp_pedido.html" with span_text="Daviplata" span_color="danger" %}
+
+                                            {% endif %}
+
+                                        </td>
+
+                                        {% include "components/cards/body/table/td_tooltip_date_edit.html" with data_edit=pedido.creado_en icon="bi-box-arrow-in-down-left" color="orange" %}
+
+                                        {% include "components/cards/body/table/td_tooltip_date_edit.html" with data_edit=pedido.actualizado_en icon="bi-box-arrow-up-right" color="secondary" %}
+
+                                        {% if request.user.is_superuser %}
+
+                                            {% include "components/cards/body/table/td_general.html" with data=pedido.usuario.username|default:"?" %}
+
+                                        {% endif %}
+
+                                        <td class="text-start bg-secondary-subtle">
+
+                                            {% include "components/buttons/edit_row_button.html" with btn_color="light" to_url="ver_pedido" data_id=pedido.numero_pedido tooltip_title="Ver" icon="bi-eye" %}
+
+                                            {% if request.user.is_superuser %}
+
+                                                {% include "components/buttons/edit_row_button.html" with to_url="editar_pedido" tooltip_place="top" data_id=pedido.numero_pedido %}
+                                                
+                                                {% include "components/buttons/delete_row_button.html" with data_delete_url="eliminar_pedido" data_id=pedido.numero_pedido data_msj_delete="Está seguro que desea eliminar el pedido: #" %}
+
+                                            {% endif %}
+
+                                        </td>
+
+                                    </tr>
+
+                                {% endif %}
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <div class="card-footer card-hf-shadow bg-black border-warning border-opacity-50 border-top d-flex justify-content-between">
+
+                    <h5 class="fw-bold m-0 text-warning">Herramientas</h5>
+
+                    <!--TODO: Agregar botones herramientas: Calculadora, manual, etc-->
+
+                        <div class="d-flex gap-2">
+                        {% include "components/buttons/general_button.html" with btn_color="btn-light" btn_id="btn_manual" icon_class="bi-book" text_btn="Manual" %}
+                        </div>
+                    
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
 {% endblock %}

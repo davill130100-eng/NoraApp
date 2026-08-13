@@ -1,25 +1,49 @@
 {% extends "base.html" %}
+
+{% load static %}
+
+{% load humanize %}
+
 {% block title %}Gestionar Productos{% endblock %}
+
 {% block content %}
+
 <main id="page" data-page="Productos" data-tables="enable" data-key_delete="enable">
+
     <!-- Filtros y agregar Productos -->
     <section class="card text-bg-secondary mb-3">
-        <header class="card-header">
+
+        <div class="card-header">
+
             <div class="d-flex justify-content-between">
+
                 <h3>Gestionar Productos</h3>
+
                 <a class="btn btn-primary d-flex align-items-center" href="{% url 'agregar_producto' %}">
+
                     <i class="bi bi-plus-square me-1"></i>Agregar
+
                 </a>
+
             </div>
-        </header>
-        <footer class="card-body">
+
+        </div>
+
+        <div class="card-body">
+
             <form method="get" action="{% url 'gestionar_productos' %}">
+
                 <div class="d-flex justify-content-start">
+
                     <fieldset class="m-2">
+
                         <label class="form-label" for="buscar_producto">Buscar productos</label>
                         <input class="form-control" id="buscar_producto" autocomplete="off" type="text" name="q" value="{{ query }}" placeholder="Digite nombre del producto">
+
                     </fieldset>
+
                     <fieldset class="m-2">
+
                         <label class="form-label" for="grupo">Buscar por grupo:</label>
                         <select class="form-select" id="grupo" name="grupo">
                             <option value="">Todos</option>
@@ -27,16 +51,26 @@
                                 <option value="{{ grupo.id }}" {% if grupo.id|stringformat:"s" == grupo_id %}selected{% endif %}>{{ grupo.nombre_grupo }}</option>
                             {% endfor %}
                         </select>
+
                     </fieldset>
+
                     <fieldset class="d-flex align-items-end m-2">
+
                         <button class="btn btn-success" type="submit">Buscar</button>
+
                     </fieldset>
+                    
                 </div>
+
             </form>
-        </footer>
+
+        </div>
+
     </section>
+
     <!-- Tabla productos -->
     <section class="card text-bg-secondary p-3">
+
         <table id="mi-tabla" class="table table-dark table-hover border border-secondary">
             <thead class="table-secondary">
                 <tr>
@@ -87,6 +121,8 @@
                 {% endfor %}
             </tbody>
         </table>
+
     </section>
+
 </main>
 {% endblock %}

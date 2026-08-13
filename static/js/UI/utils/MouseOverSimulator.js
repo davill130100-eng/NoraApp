@@ -3,14 +3,24 @@
  * sobre un elemento HTML después de un tiempo definido.
  *
  * Uso:
- * new MouseOverSimulator(elemento, 2000);
+ * MouseOverSimulator.init(elemento, 2000);
  */
 export class MouseOverSimulator {
   /**
    * @param {HTMLElement} element - Elemento objetivo.
    * @param {number} delay - Tiempo en milisegundos antes de ejecutar el mouseover.
    */
-  constructor(element, delay = 1000) {
+
+  static init(element, delay = 1000) {
+    const elm = document.querySelector(element);
+
+    if (!elm) return;
+
+    new MouseOverSimulator(elm, delay);
+  }
+
+  constructor(element, delay) {
+    
     if (!(element instanceof HTMLElement)) {
       throw new Error("El argumento 'element' debe ser un HTMLElement.");
     }

@@ -16,6 +16,7 @@
         --black: #0F0F0F;
         --pink: #E6007E;
         --red: #ff0616;
+        --orange:#fd7e14;
         --dark-gray-blue: #1e272e;
         --ocean-blue: #0C6478;
         --danger-subtle: #290033;
@@ -43,7 +44,7 @@
 }
 
 /* ? ===============================
-? TAGS
+? SEO TAGS
 ? ================================*/
 
 body {
@@ -119,8 +120,14 @@ nav {
 }
 
 /* ? ===============================
-? INPUT
+? FORMS
 ? ================================*/
+
+.form-general-content {
+  display: flex;
+  flex-direction: row;
+  gap: 1rem;
+}
 
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
@@ -151,14 +158,41 @@ input,
 select,
 textarea {
         background-color: #000000 !important;
-        color: var(--success) !important;
+        color: var(--orange) !important;
 }
+
+.form-container{
+        display:flex;
+        height:720px;
+        min-height:0;
+}
+
+.form-filters {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 1rem;
+
+    min-height: 0; /* evita que el flex-item se desborde */
+
+    overflow-x: hidden;
+    overflow-y: scroll;
+}
+
+.filter{
+        min-width: 200px !important;
+}
+
+.filter-field{
+        height: 80px;
+}
+
 
 /* ? ===============================
 ? CLASS
 ? ================================*/
 
-/* *===BG-COLOR===*/
+/* ?===BG-COLOR===*/
 .bg-pink-subtle {
         background-color: var(--pink-subtle) !important;
 }
@@ -171,7 +205,7 @@ textarea {
         background-color: var(--red-subtle) !important;
 }
 
-/* *===TEXT===*/
+/* ?===TEXT===*/
 .text-ocean{
         color: var(--ocean-blue);
 }
@@ -180,12 +214,20 @@ textarea {
         color: var(--pink) !important;
 }
 
+.text-orange{
+        color: var(--orange) !important;
+}
+
+.text-greenlight{
+        color: var(--success) !important;
+}
+
 .text-3d {
         text-shadow:
     -1px 1px 2px rgba(0, 0, 0, 0.89);
 }
 
-/* *===BORDERS===*/
+/* ?===BORDERS===*/
 .border-pink {
         border-color: var(--pink) !important;
 }
@@ -194,7 +236,11 @@ textarea {
         border-color: var(--red) !important;
 }
 
-/* *===BUTTONS===*/
+.border-orange {
+        border-color: var(--orange) !important;
+}
+
+/* ?===BUTTONS===*/
 .btn:hover{
         transition:
                 background-color 0.35s ease,
@@ -213,13 +259,19 @@ textarea {
 .btn-cancel, .btn-save{
         display: flex;
         align-items: center;
+        border-radius: 20px !important;
+}
+
+.btns-action{
+    flex-direction: row !important;
 }
 
 .btn-oroz{
     border-radius: 20px !important;
 }
 
-/* *===LAYOUT===*/
+/* ?===LAYOUT===*/
+
 .w-15 {
         width: 15%;
 }
@@ -230,6 +282,23 @@ textarea {
 
 .w-40{
         width: 40%;
+}
+
+.container-general {
+  flex: 1;
+}
+
+.table-container{
+  overflow-y: scroll;
+}
+
+.custom-swal-inventario {
+        border: 1px var(--warning) solid !important;
+        border-radius: 10px;
+        box-shadow: 2px 10px 15px 5px rgba(164, 23, 23, 0.16),
+        inset 4px 0 6px rgba(0, 0, 0, 0.28),
+        inset 0 -4px 6px rgba(0, 0, 0, 0.32);
+        transition: box-shadow 0.4s ease-in;
 }
 
 .neon-red-on {
@@ -266,6 +335,7 @@ textarea {
     inset 4px 0 6px rgba(0, 0, 0, 0.28),
     inset 0 -4px 6px rgba(0, 0, 0, 0.32);
 }
+
 /* ? ===============================
 ? TOOLTIPS
 ? ================================*/
@@ -280,15 +350,22 @@ textarea {
 }
 
 /* ? ===============================
+? TABLES
+? ================================*/
+
+
+
+/* ? ===============================
 ? RESPONSIVE
 ? ================================*/
 .text-responsive{
       font-size: clamp(12px, 2vw, 24px);  
 }
 
-/* *===Md===*/
+/* ?===Md===*/
 @media (max-width: 575.98px) {
 
+        /* ?===SEO TAGS===*/
         body {
                 width: 575.97px;
                 overflow: scroll;
@@ -350,7 +427,70 @@ textarea {
                 flex: 0 0 auto;
         }
 
+        /* ?===FORMS===*/
+        .form-general-content {
+                display: flex;
+                flex-direction: column;
+        }
+
+        
+
+        /* ?===LAYOUT===*/
+
+
+        /* ?===BUTTONS===*/
+        .btns-action{
+                flex-direction: row !important;
+        }
+
 }
+
+@media (min-width: 576px) {
+        /* ?===BUTTONS===*/
+        .btns-action{
+                flex-direction: column !important;
+        }
+
+        .container-data{
+                height: 100%;
+        }
+}
+
+/* ?===Lg===*/
+@media (max-width: 944.98px) {
+
+        /* ?===FORMS===*/
+        .form-container{
+                display:flex;
+                height: auto;
+        }
+
+        .form-filters {
+                display: flex;
+                flex-direction: row;
+                flex: 1;
+                gap: 1rem;
+
+                min-height: 0; /* evita que el flex-item se desborde */
+
+                overflow-x: scroll;
+                overflow-y: hidden;
+        }
+
+
+        /* ?===LAYOUT===*/
+        .container-general{
+                flex-direction: column !important;
+                overflow-x: scroll !important;
+        }
+
+        .container-data{
+                padding-top: 0 !important;
+                padding-left: 16px !important;
+        }
+
+}
+
 
 /* ? ===============================
 ? ANIMATIONS

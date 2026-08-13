@@ -9,7 +9,7 @@ const URL = document.getElementById('data-url')?.dataset.url;
 const INTERVALO = 1000;
 const MAX_INTENTOS = 3;
 const INACTIVIDAD_MAXIMA = 10000;
-const DEBUG = false;
+const DEBUG = true;
 
 const NUMBER_FORMATTER_SELECTOR = "#format-number";
 

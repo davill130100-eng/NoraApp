@@ -326,10 +326,10 @@ input:focus {
   pointer-events: none;
   z-index: 1;
 
-  border: 1px solid #198754;
+  border: 1px solid var(--orange);
   box-shadow:
-    0 0 4px rgba(25, 135, 84, 0.6),
-    0 0 8px rgba(25, 135, 84, 0.4);
+    0 0 2px var(--orange)
+    0 0 4px var(--orange);
 
   opacity: 0;
   transition: opacity 0.25s ease, box-shadow 0.25s ease;
@@ -338,8 +338,8 @@ input:focus {
 .active-neon-border.is-active::after {
   opacity: 1;
   box-shadow:
-    0 0 6px rgba(25, 135, 84, 0.9),
-    0 0 14px rgba(25, 135, 84, 0.7);
+    0 0 2px var(--orange),
+    0 0 4px var(--orange);
 }
 
 /* Asegura que el contenido quede debajo del neon */
@@ -350,14 +350,14 @@ input:focus {
 
 .active-neon-border[data-tab-direction="forward"]::after {
   box-shadow:
-    0 0 6px rgba(25, 135, 84, 0.9),
-    0 0 14px rgba(25, 135, 84, 0.6);
+    0 0 2px var(--orange),
+    0 0 4px var(--orange);
 }
 
 .active-neon-border[data-tab-direction="backward"]::after {
   box-shadow:
-    0 0 6px rgba(25, 135, 84, 0.9),
-    0 0 14px rgba(25, 135, 84, 0.6),
+    0 0 2px var(--orange),
+    0 0 4px var(--orange),
 }
 
 

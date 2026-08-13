@@ -1,21 +1,22 @@
 export class NumberFormatter {
 
-    /**
-     * Formatea todos los elementos encontrados por el selector.
-     *
-     * @param {string} selector - Selector CSS de los elementos a formatear.
-     *
-     * @throws {TypeError} Si el selector no es un string.
-     * @throws {Error} Si no se encuentran elementos.
-     * @throws {Error} Si un elemento no contiene un valor válido.
-     */
-     constructor(selector) {
+    static init(selector) {
 
         if (typeof selector !== "string") {
-            throw new TypeError(
-                "El selector debe ser un string válido."
-            );
+            console.warn("El selector debe ser un string válido.");
+            return null;
         }
+
+        const elements = document.querySelectorAll(selector);
+
+        if (!elements.length) {
+            return null;
+        }
+
+        return new NumberFormatter(selector);
+    }
+
+    constructor(selector) {
 
         const elements = document.querySelectorAll(selector);
 
@@ -28,25 +29,19 @@ export class NumberFormatter {
             );
 
             if (!rawValue || typeof rawValue !== "string") {
-                throw new Error(
-                    "El elemento no contiene un valor válido."
-                );
+                return;
             }
 
             const cleanedValue = rawValue.replace(/\D/g, "");
 
             if (!cleanedValue.length) {
-                throw new Error(
-                    "El valor no contiene números válidos."
-                );
+                return;
             }
 
             const number = Number(cleanedValue);
 
             if (Number.isNaN(number)) {
-                throw new Error(
-                    "No fue posible convertir el valor a número."
-                );
+                return;
             }
 
             const formatted = new Intl.NumberFormat("es-ES")

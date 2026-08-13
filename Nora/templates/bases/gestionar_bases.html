@@ -1,28 +1,36 @@
 {% extends "base.html" %}
 
 {% load static %}
+
 {% load humanize %}
 
 {% block title %}Gestionar Bases{% endblock %}
 
-{% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/bases/styles.css' %}">
-{% endblock %}
-
 {% block content %}
-    <section class="bases-container h-100 d-flex flex-row">
+
+    <section class="container-general h-100 d-flex flex-row">
 
         <!--Filtros Bases-->
-        <div class="filters-panel p-3">
+        <div class="container-filters p-3">
             <div class="card-shadow border border-warning border-opacity-50 card h-100">
                 
-            {% include "components\cards\header\title_and_btn_action.html" with panel_title="Bases" btn_hide=False btn_color="warning" btn_id="backButton" btn_icon="bi-arrow-90deg-left" btn_text="Volver" %}
+            {% include "components/cards/header/title_and_btn_action.html" with panel_title="Bases" btn_hide=True d_none=True %}
                 
                 <div class="card-body card-body-shadow bg-dark">
 
                     <h5 class="fw-bold text-warning">Buscar registros por:</h5>
 
-                    {% include "components/cards/body/form/filter_date.html" %}
+                    <div class="d-flex flex-wrap">
+
+                        <form class="d-flex flex-column"
+                        method="get"
+                        id="filtrar_registros">
+
+                            {% include "components/cards/body/form/filter_date_range.html" %}
+
+                        </form>
+
+                    </div>
 
                 </div>
 
@@ -30,10 +38,10 @@
 
             </div>
         </div>
-
+        
         <!--Registros Bases-->
-        <div class ="data-panel ps-0 p-3 w-100">
-            <div class="card-shadow card border border-warning border-opacity-50 h-100">
+        <div class ="container-data ps-0 p-3 w-100">
+            <div class="card card-shadow border border-warning border-opacity-50 h-100">
                 
                 {% include "components\cards\header\title_and_btn_action.html" with panel_title="Registros" btn_hide=True btn_color="warning" btn_id="backButton" btn_icon="bi-arrow-90deg-left" btn_text="Volver" %}
 
@@ -93,6 +101,10 @@
                     <!--TODO: Agregar botones herramientas: Calculadora, manual, etc-->
 
                     <div class="d-flex gap-2">
+                        
+    {% for message in messages %}
+        <p>{{ message }}</p>
+    {% endfor %}
                         {% include "components/buttons/general_button.html" with btn_color="btn-light" btn_id="btn_manual" icon_class="bi-book" text_btn="Manual" %}
                     </div>
                 
@@ -102,4 +114,5 @@
         </div>
 
     </section>
+
 {% endblock %}

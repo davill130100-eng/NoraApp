@@ -1,0 +1,31 @@
+<fieldset class="filter rounded p-2">
+
+    <label class="form-label m-0" for="{{ for_label_input_id }}">
+
+        <p class="m-0 mt-1">
+            {{ name_label|default:"Nombre" }}
+            {% if name_required %}
+                <span class="text-danger">*</span>
+            {% endif %}
+        </p>
+
+    </label>
+
+    <div class="input-group active-border-group" id="group_monto">
+
+        <span class="input-group-text px-1 bg-black border border-dark">
+            <i class="bi {{ input_icon|default:'bi-alphabet-uppercase' }} text-orange ms-1"></i>
+        </span>
+
+        <input class="valor form-control {% if input_focus %}input-focus{% endif %} border-0 {% if limit_num %}limit-number{% endif %}" 
+        id="{{ for_label_input_id }}" 
+        name="{{ input_name }}"
+        {% if input_value %}value="{{ input_value }}"{% endif %}
+        placeholder="{{ input_placeholder|default:'Digite un nombre' }}" 
+        type="text" 
+        {% if name_required %}required{% endif %}
+        autocomplete="off">
+
+    </div>
+
+</fieldset>

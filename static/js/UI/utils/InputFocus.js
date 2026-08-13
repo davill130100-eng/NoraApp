@@ -5,8 +5,7 @@
  * @example
  * import { ElementFocus } from './ElementFocus.js';
  *
- * const focus = new ElementFocus('#email');
- * focus.apply();
+ * ElementFocus.init('#email');
  */
 export class ElementFocus {
   /**
@@ -29,47 +28,24 @@ export class ElementFocus {
    * @throws {TypeError} Si el selector no es un string.
    * @throws {Error} Si el selector está vacío.
    */
-  constructor(selector) {
-    if (typeof selector !== 'string') {
-      throw new TypeError(
-        'El parámetro "selector" debe ser un string.'
-      );
-    }
 
-    if (!selector.trim()) {
+  static init(selector) {
+      const input = document.querySelector(selector);
+
+      if (!input) return;
+
+      new ElementFocus(input).apply();
+  }
+
+  constructor(selector) {
+    
+    if (!selector) {
       throw new Error(
         'El parámetro "selector" no puede estar vacío.'
       );
     }
 
-    this.#selector = selector.trim();
-  }
-
-  /**
-   * Obtiene el elemento del DOM.
-   *
-   * @returns {HTMLElement}
-   *
-   * @throws {Error} Si el elemento no existe.
-   */
-  getElement() {
-    const element = document.querySelector(this.#selector);
-
-    if (!element) {
-      throw new Error(
-        `No se encontró ningún elemento con el selector "${this.#selector}".`
-      );
-    }
-
-    if (!(element instanceof HTMLElement)) {
-      throw new Error(
-        `El selector "${this.#selector}" no corresponde a un HTMLElement válido.`
-      );
-    }
-
-    this.#element = element;
-
-    return this.#element;
+    this.#selector = selector;
   }
 
   /**
@@ -112,7 +88,7 @@ export class ElementFocus {
    * @throws {Error} Si no se puede enfocar el elemento.
    */
   apply() {
-    const element = this.getElement();
+    const element = this.#selector;
 
     this.validateFocusable(element);
 
