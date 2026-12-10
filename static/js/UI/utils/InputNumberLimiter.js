@@ -59,7 +59,7 @@ export class InputNumberLimiter {
    */
   handleInput() {
     // Elimina caracteres no numéricos
-    this.input.value = this.input.value.replace(/\D/g, "");
+    this.input.value = this.input.value.replace(/[^0-9.,]/g, "");
 
     // Limita longitud
     if (this.input.value.length > this.maxLength) {

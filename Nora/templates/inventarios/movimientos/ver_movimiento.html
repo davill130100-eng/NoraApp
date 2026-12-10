@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% load static %}
+
+{% block title %}Ver Movimiento{% endblock %}
+
+{% block content %}
+
+    <section class="container-general h-100 d-flex flex-row">
+
+        <!--Filtros movimientos-->
+        <div class="container-filters p-3">
+
+            <div class="card-shadow border border-warning border-opacity-50 card h-100">
+
+                {% include "components/cards/header/title_and_btn_action.html" with panel_title="Ver" btn_hide=False btn_color="warning" btn_id="backButton" btn_icon="bi-arrow-90deg-left" btn_text="Volver" %}
+
+                 <div class="card-body card-body-shadow bg-dark">
+
+                    <h5 class="fw-bold text-warning">Buscar registros por:</h5>
+
+                    <div class="form-container">
+
+                        <form class="form-filters"
+                        method="get" 
+                        id="filtrar_registros">
+
+                            {% csrf_token %} 
+
+                            {% include "components/cards/body/form/filter_date_range.html" %}
+
+                        </form>
+
+                    </div>
+
+                </div>
+
+                {% include "components/cards/footer/only_search_btn.html" %}
+
+            </div>
+
+        </div>
+
+        <!--Tabla registros-->
+        <div class ="container-data ps-0 p-3 w-100">
+
+            <div class="card-shadow card border border-warning border-opacity-50 h-100">
+
+                {% include "components/cards/header/title_and_btn_action.html" with panel_title=insumo.nombre btn_hide=True d_none=True %}
+
+                <div class="card-body card-body-shadow bg-dark">
+
+                    <table class="table table-dark table-hover"
+                    id="mi-tabla">
+
+                        <thead class="table-secondary">
+
+                            <tr>
+
+                                {% include "components\cards\body\table\th_forloop.html" with text="#" %}
+
+                                {% include "components\cards\body\table\th_general.html" with text="FECHA MOVIMIENTO" %}
+
+                                {% include "components\cards\body\table\th_general.html" with text="MOVIMIENTO" %}
+
+                                {% include "components\cards\body\table\th_general.html" with text="CANTIDAD" %}
+
+                                {% include "components\cards\body\table\th_general.html" with text="OBSERVACION" %}
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            {% for movimiento in movimientos %}
+
+                                <tr class="rounded">
+
+                                    {% include "components/cards/body/table/td_forloop.html" %}
+
+                                    {% include "components/cards/body/table/td_general.html" with data=movimiento.creado_en %}
+
+                                    <td class="text-start bg-secondary-subtle">
+
+                                        {{ movimiento.get_tipo_display }}
+
+                                    </td>
+
+                                    <td class="text-start fw-bold bg-secondary-subtle {% if movimiento.get_tipo_display == 'Salida' %}text-orange{% else %}text-greenlight{% endif %}">
+
+                                        {% if movimiento.get_tipo_display == 'Salida' %}
+                                            <i class="bi bi-dash"></i>
+                                        {% else %}
+                                            <i class="bi bi-plus-lg"></i>
+                                        {% endif %}
+
+                                        {{ movimiento.cantidad }} {{ insumo.unidad_medida.abreviatura }}
+
+                                    </td>
+                                    
+
+                                    {% include "components/cards/body/table/td_general.html" with data=movimiento.observacion %}
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <div class="card-footer card-hf-shadow bg-black border-warning border-opacity-50 border-top d-flex justify-content-between">
+
+                    <h5 class="fw-bold m-0 text-warning">Herramientas</h5>
+
+                    <!--TODO: Agregar botones herramientas: Calculadora, manual, etc-->
+
+                        <div class="d-flex gap-2">
+                        {% include "components/buttons/general_button.html" with btn_color="btn-light" btn_id="btn_manual" icon_class="bi-book" text_btn="Manual" %}
+                        </div>
+                    
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+{% endblock %}

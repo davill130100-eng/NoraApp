@@ -36,9 +36,9 @@
 
                                     {% include "components\cards\body\table\th_forloop.html" with text="#" %}
                                     
-                                    {% include "components\cards\body\table\th_general.html" with text="CANTIDAD" %}
-
                                     {% include "components\cards\body\table\th_general.html" with text="NOMBRE PRODUCTO" %}
+
+                                    {% include "components\cards\body\table\th_general.html" with text="CANTIDAD" %}
 
                                     {% include "components\cards\body\table\th_btns_action.html" with text="PRECIO" %}
 
@@ -54,9 +54,9 @@
 
                                         {% include "components/cards/body/table/td_forloop.html" %}
 
-                                        {% include "components/cards/body/table/td_format_num.html" with data=item.cantidad %}
-
                                         {% include "components/cards/body/table/td_general.html" with data=item.producto.nombre_producto %}
+
+                                        {% include "components/cards/body/table/td_format_num.html" with data=item.cantidad %}
 
                                         {% include "components/cards/body/table/td_format_num.html" with data=item.total_producto %}
 
@@ -82,14 +82,18 @@
 
                                 {% elif pedido.estado_pedido == 3 %}
 
-                                    {% include "components/cards/header/badge.html" with badge_text="Nequi" bg_color="primary" %}
+                                    {% include "components/cards/header/badge.html" with badge_text="Nequi" bg_color="pink" %}
 
                                 {% elif pedido.estado_pedido == 4 %}
 
                                     {% include "components/cards/header/badge.html" with badge_text="Daviplata" bg_color="danger" %}
 
-                                {% endif %}
+                                {% elif pedido.estado_pedido == 5 %}
 
+                                    {% include "components/cards/header/badge.html" with badge_text="Tarjeta" bg_color="primary" %}
+
+                                {% endif %}
+                                
                             </span>
 
                             <input class="form-control text-center border-secondary format-numbers bg-success-subtle" type="text" value="  {{ pedido.total_pedido }}" disabled>

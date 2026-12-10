@@ -10,6 +10,9 @@ import { ToastMessagesSweet2 } from './UI/utils/ToastMessagesSweet2.js';
 import { ElementFocus } from "./UI/utils/InputFocus.js";
 import { InputNumberLimiter } from "./UI/utils/InputNumberLimiter.js";
 import { MouseOverSimulator } from "./UI/utils/MouseOverSimulator.js";
+import { ProductFilter } from "./UI/utils/ProductFilter .js";
+import { SelectFilter } from "./UI/utils/SelectFilter.js";
+
 
 
 // ===============================
@@ -129,11 +132,29 @@ try{
     // ===============================
     InputNumberLimiter.init("#monto", 10);
     InputNumberLimiter.init(".limit-number", 3);
+    InputNumberLimiter.init(".limit-ten-num", 10);
 
     // ===============================
     //  Anunciar tooltip informativo
     // ===============================
-    MouseOverSimulator.init("#show_tip", 1000);
+    //MouseOverSimulator.init("#show_tip", 1000);
+
+    // ===============================
+    //  Activar filtro de insumos
+    // ===============================
+    new ProductFilter(
+        '#q_nombre_insumo',
+        '.insumo_tr'
+    ).init();
+
+    // ===============================
+    //  Activar filtro tipo de insumos
+    // ===============================
+    new SelectFilter(
+        '#tipo_insumo',
+        '.insumo_tr',
+        'tipoInsumo'
+    );
 
 }catch(err){
     console.error(err);

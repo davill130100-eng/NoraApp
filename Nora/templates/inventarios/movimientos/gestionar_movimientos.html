@@ -2,13 +2,15 @@
 
 {% load static %}
 
+{% load humanize %}
+
 {% block title %}Gestionar Movimientos{% endblock %}
 
 {% block content %}
 
     <section class="container-general h-100 d-flex flex-row">
 
-        <!--Filtros movimientos-->
+        <!--Filtros insumos-->
         <div class="container-filters p-3">
 
             <div class="card-shadow border border-warning border-opacity-50 card h-100">
@@ -19,22 +21,17 @@
 
                     <h5 class="fw-bold text-warning">Buscar registros por:</h5>
 
-                    <div class="d-flex flex-wrap">
+                    <form class="form-filters"
+                    method="get" 
+                    id="filtrar_registros">
 
-                        <form class="d-flex flex-column gap-3"
-                        method="get" 
-                        id="filtrar_registros">
+                        {% csrf_token %} 
 
-                            {% csrf_token %} 
+                        {% include "components/cards/body/form/filter_name.html" with lable_for_input_id="buscar_insumo" input_focus=True label_text="Nombre Insumo" input_name="q" input_value=query input_placeholder="Digitar nombre" %}
 
-                            {% include "components/cards/body/form/filter_name.html" with lable_for_input_id="buscar_insumo" input_focus=True label_text="Nombre Insumo" input_name="q" input_value=query input_placeholder="Digitar nombre" %}
+                        {% include "components/cards/body/form/filter_date_range.html" %}
 
-                            {% include "components/cards/body/form/filter_date_range.html" %}
-
-
-                        </form>
-
-                    </div>
+                    </form>
 
                 </div>
 
@@ -44,12 +41,12 @@
 
         </div>
 
-        <!--Tabla movimientos-->
+        <!--Tabla registros-->
         <div class ="container-data ps-0 p-3 w-100">
 
             <div class="card-shadow card border border-warning border-opacity-50 h-100">
 
-                {% include "components/cards/header/title_and_btn_action.html" with panel_title="Registros" %}
+                {% include "components/cards/header/title_and_btn_action.html" with panel_title="Registros" btn_hide=True d_none=True %}
 
                 <div class="card-body card-body-shadow bg-dark">
 
@@ -64,7 +61,9 @@
 
                                 {% include "components\cards\body\table\th_general.html" with text="NOMBRE INSUMO" %}
 
-                                {% include "components\cards\body\table\th_general.html" with text="CANTIDAD" %}
+                                {% include "components\cards\body\table\th_general.html" with text="STOCK" %}
+
+                                {% include "components\cards\body\table\th_general.html" with text="$ BRUTO POR STOCK" %}
 
                                 {% if request.user.is_superuser %}
 
@@ -90,11 +89,13 @@
 
                                     {% include "components/cards/body/table/td_general.html" with data=ins.nombre %}
 
-                                    <td class="text-start bg-secondary-subtle {% if ins.stock < 1 %}text-orange{% else %}text-greenlight{% endif %}">
+                                    <td class="text-start bg-secondary-subtle {% if ins.stock < ins.stock_min %}text-orange{% else %}text-greenlight{% endif %}">
 
-                                        {{ ins.stock }} ({{ ins.unidad_medida.abreviatura }})
+                                        {{ ins.stock }} {{ ins.unidad_medida.abreviatura }}
 
                                     </td>
+
+                                    {% include "components/cards/body/table/td_general.html" with data=ins.valor_total_stock|floatformat:1|intcomma price=True bg_color="bg-success" %}
 
                                     {% if request.user.is_superuser %}
 
@@ -105,6 +106,8 @@
                                         <td class="text-start bg-secondary-subtle rounded-bottom-1 rounded-start-0">
 
                                             {% include "components/buttons/edit_row_button.html" with btn_color="success"  tooltip_title="Registrar" icon="bi-plus-slash-minus" btn_id=ins.id btn_name=ins.nombre add_class="btn_registrar" %}
+
+                                            {% include "components/buttons/edit_row_button.html" with btn_color="light" to_url="ver_movimiento" data_id=ins.id tooltip_title="Ver" tooltip_place="top" icon="bi-eye" %}
 
                                         </td>
 
@@ -138,16 +141,17 @@
 
     </section>
 
-    <!--TODO: Añadir clase como exportable y configurarla desde el main global / Añadir un boton "VER" para visulaizar el historial de movimientos por insumo, crear vista.-->
-
 {% endblock %}
 
 {% block extra_js %}
 
     <script>
 
-
         class ModalFormulario {
+
+            /*
+            Dispara un formulario modal para la entrada y salida de cantidades en un inventario
+            */
 
             constructor(selectorBoton) {
                 this.botones = document.querySelectorAll(selectorBoton);
@@ -171,101 +175,114 @@
             }
 
             abrirModal(idRegistro, nameRegistro) {
+
                 Swal.fire({
-                    title: `INSUMO: ${nameRegistro}`,
+                    title: `<div class="d-flex flex-row"><p class="text-light">INSUMO <i class="bi bi-arrow-right me-2"></i></p> ${nameRegistro}</div>`,
                     html: `
-                        <form id="formMovimiento" action="{% url 'registrar_movimiento' %}" method="POST" class="d-flex flex-column gap-2">
+                        <div class="d-flex flex-column gap-2">
 
-                            {% csrf_token %}
+                            <span class="alert alert-warning alert-dismissible fade show text-small" role="alert">
+                                IMPORTANTE: El tipo de movimiento "Entrada" permite añadir cantidad al insumo, asi como "Salida" la disminuye. 
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </span>
 
-                            <input value="${idRegistro}" name="insumo" class="d-none">
+                            <form id="formMovimiento" action="{% url 'registrar_movimiento' %}" method="POST" class="d-flex flex-column gap-2">
 
-                            <fieldset class="filter rounded p-2 d-flex flex-row gap-2 text-dark">
+                                {% csrf_token %}
 
-                                <h5 class="fw-bold text-start text-dark m-0">
-                                    Tipo de movimiento:
-                                </h5>
+                                <input value="${idRegistro}" name="insumo" class="d-none">
 
-                                <label class="badge bg-success-subtle border border-success">
+                                <fieldset class="filter rounded p-2 d-flex flex-row gap-2 text-dark">
 
-                                    <input
-                                        type="radio"
-                                        name="tipo"
-                                        value="entrada"
-                                        checked
-                                        required
-                                    >
-                                    Entrada
+                                    <h5 class="fw-bold text-start text-dark m-0">
+                                        Tipo de movimiento:
+                                    </h5>
 
-                                </label>
+                                    <label class="badge bg-success-subtle border border-success">
 
-                                <label class="badge bg-danger-subtle border border-danger">
+                                        <input
+                                            type="radio"
+                                            name="tipo"
+                                            value="entrada"
+                                            checked
+                                            required
+                                        >
+                                        Entrada <i class="bi bi-box-arrow-in-down-left"></i>
 
-                                    <input
-                                        type="radio"
-                                        name="tipo"
-                                        value="salida"
-                                        required
-                                    >
-                                    Salida
 
-                                </label>
+                                    </label>
 
-                            </fieldset>
+                                    <label class="badge bg-danger-subtle border border-danger">
 
-                            <fieldset class="filter rounded p-2">
+                                        <input
+                                            type="radio"
+                                            name="tipo"
+                                            value="salida"
+                                            required
+                                        >
+                                        Salida <i class="bi bi-box-arrow-up-right"></i>
 
-                                <div class="input-group active-border-group">
 
-                                    <span class="input-group-text px-1 bg-black border border-dark text-orange">
-                                        CANTIDAD:
-                                    </span>
+                                    </label>
 
-                                    <input
-                                        type="text"
-                                        id="valor"
-                                        name="cantidad"
-                                        class="form-control border-0 input-focus"
-                                        placeholder="Ingrese el valor"
-                                        maxlength="100"
-                                        required
-                                        autocomplete="off"
-                                    >
-                                </div> 
+                                </fieldset>
 
-                            </fieldset>
+                                <fieldset class="filter rounded p-2">
 
-                            <fieldset class="filter rounded p-2">
+                                    <div class="input-group active-border-group">
 
-                                <div class="input-group active-border-group">
+                                        <span class="input-group-text px-1 bg-black border border-dark text-orange">
+                                            CANTIDAD:
+                                        </span>
 
-                                    <span class="input-group-text px-1 bg-black border border-dark text-orange">
-                                        OBSERVACION:
-                                    </span>
+                                        <input
+                                            type="text"
+                                            id="valor"
+                                            name="cantidad"
+                                            class="form-control border-0 input-focus"
+                                            placeholder="Ingrese el valor"
+                                            maxlength="100"
+                                            required
+                                            autocomplete="off"
+                                        >
+                                    </div> 
 
-                                    <input
-                                        type="text"
-                                        id="observacion"
-                                        name="observacion"
-                                        class="form-control border-0"
-                                        placeholder="Ingrese una observación"
-                                        maxlength="100"
-                                        style="resize: none;"
-                                    >
-                                
-                                </div>
+                                </fieldset>
 
-                            </fieldset>
-                        </form>
+                                <fieldset class="filter rounded p-2">
+
+                                    <div class="input-group active-border-group">
+
+                                        <span class="input-group-text px-1 bg-black border border-dark text-orange">
+                                            OBSERVACION:
+                                        </span>
+
+                                        <input
+                                            type="text"
+                                            id="observacion"
+                                            name="observacion"
+                                            class="form-control border-0"
+                                            placeholder="Ingrese una observación"
+                                            maxlength="100"
+                                            style="resize: none;"
+                                        >
+                                    
+                                    </div>
+
+                                </fieldset>
+                            </form>
+                        </div>
                     `,
                     background: '#010101',
                     color: '#daa404',
-                    customClass: {
-                        popup: 'custom-swal-inventario'
-                    },
                     showCancelButton: true,
+                    customClass: {
+                        popup: 'custom-swal-inventario',
+                        confirmButton: 'btn-general',
+                        cancelButton: 'btn-general'
+                    },
                     confirmButtonText:
-                        '<i class="bi bi-check-circle"></i> Confirmar',
+                        '<i class="bi bi-check-circle"></i> Registrar',
                     cancelButtonText:
                         '<i class="bi bi-x-circle"></i> Cancelar',
                     focusConfirm: false,

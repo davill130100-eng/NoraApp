@@ -41,7 +41,7 @@ export class ConfirmationManager {
 
                 e.preventDefault();
 
-                const form = button.closest('form');
+                const form = button.closest('form') || button.form;
 
                 const customMessage =
                     button.dataset[this.options.dataAttr] || '';

@@ -1,12 +1,17 @@
-<fieldset class="filter rounded p-2">
+<fieldset class="filter rounded {% if fieldset_class %}{{ fieldset_class }}{% endif %} p-2 pt-0 m-0 w-100">
 
     <label class="form-label m-0" for="{{ for_label_input_id }}">
 
         <p class="m-0 mt-1">
+
             {{ name_label|default:"Nombre" }}
+
             {% if name_required %}
-                <span class="text-danger">*</span>
+
+                <span class="text-danger fw-bold">*</span>
+
             {% endif %}
+
         </p>
 
     </label>
@@ -14,18 +19,46 @@
     <div class="input-group active-border-group" id="group_monto">
 
         <span class="input-group-text px-1 bg-black border border-dark">
+
             <i class="bi {{ input_icon|default:'bi-alphabet-uppercase' }} text-orange ms-1"></i>
+
         </span>
 
-        <input class="valor form-control {% if input_focus %}input-focus{% endif %} border-0 {% if limit_num %}limit-number{% endif %}" 
+        <input class="valor form-control {% if extra_class %}{{ extra_class }}{% endif %} 
+        {% if input_focus %}input-focus{% endif %} border-0 {% if limit_num %}limit-number{% endif %} {% if limit_ten_num %}limit-ten-num{% endif %}" 
         id="{{ for_label_input_id }}" 
         name="{{ input_name }}"
         {% if input_value %}value="{{ input_value }}"{% endif %}
         placeholder="{{ input_placeholder|default:'Digite un nombre' }}" 
         type="text" 
         {% if name_required %}required{% endif %}
+        {% if input_readonly %}readonly{% endif %}
         autocomplete="off">
+
+        {% if input_file %}
+
+            <label class="input-group-text btn btn-warning shadow-inset-left-bottom border border-start" 
+            title="Añadir imagen"
+            for="{{ input_file_for_id|default:'input_file' }}">
+
+            <i class="bi {{ input_file_icon|default:'bi-image' }} ms-1"></i>
+
+            <input class="d-none" 
+            id="{{ input_file_for_id|default:'input_file' }}"
+            name="{{ input_file_name|default:'input_file' }}" 
+            type="file"
+            {% if acept_image %}accept="image/*"{% endif %}
+            >
+
+            </label>
+
+        {% endif %}
 
     </div>
 
 </fieldset>
+
+
+
+
+

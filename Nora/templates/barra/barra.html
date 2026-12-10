@@ -1,12 +1,10 @@
 {% extends "base.html" %}
+
 {% load humanize %}
+
 {% load static %}
 
 {% block title %}Barra{% endblock %}
-
-{% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/barra/styles.css' %}">
-{% endblock %}
 
 {% block content %}
 
@@ -35,7 +33,7 @@
 
                     </div>
 
-                    <div class="card-body border-top text-center py-2 px-0">
+                    <div class="card-body border-top border-warning border-opacity-25 text-center py-2 px-0">
 
                         <h4 class="m-0">
                             {% if mesa.numero_mesa in barras %}

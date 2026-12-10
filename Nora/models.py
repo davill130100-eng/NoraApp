@@ -2,9 +2,9 @@ from django.db import models
 from django.contrib.auth.models import User
 from decimal import Decimal
 
-# ?? ======================
-# ?? Bases
-# ?? ======================
+# ** ======================
+# ** BASES
+# ** ======================
 class Base(models.Model):
     base_dia = models.IntegerField()
     base_observacion = models.CharField(max_length=100, null=True)
@@ -15,9 +15,9 @@ class Base(models.Model):
     def __str__(self):
         return self.base_dia, self.base_observacion, self.usuario.username
 
-# ?? ======================
-# ?? Retiros de caja
-# ?? ======================
+# ** ======================
+# ** RETIROS DE CAJA
+# ** ======================
 class Retiro(models.Model):
     retiro_monto = models.IntegerField()
     retiro_observacion = models.CharField(max_length=100, null=True)
@@ -28,9 +28,9 @@ class Retiro(models.Model):
     def __str__(self):
         return self.retiro_monto, self.retiro_observacion, self.usuario.username
 
-# ?? ======================
-# ?? Grupos
-# ?? ======================
+# ** ======================
+# ** GRUPOS
+# ** ======================
 class Grupo(models.Model):
     nombre_grupo = models.CharField(max_length=100, unique=True)
     usuario = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
@@ -40,14 +40,22 @@ class Grupo(models.Model):
     def __str__(self):
         return self.nombre_grupo
 
-# ?? ======================
-# ?? Productos
-# ?? ======================
+# ** ======================
+# ** PRODUCTOS
+# ** ======================
 class Producto(models.Model):
     nombre_producto = models.CharField(max_length=100)
-    precio = models.IntegerField()
-    descripcion = models.TextField(blank=True, null=True)
     grupo = models.ForeignKey(Grupo, on_delete=models.SET_NULL, null=True, related_name='productos')
+    descripcion = models.TextField(blank=True, null=True)
+    costo_adquisicion = models.DecimalField(max_digits=10, decimal_places=2)
+    precio_relativo_venta = models.DecimalField(max_digits=10, decimal_places=2)
+    precio_venta = models.DecimalField(max_digits=10, decimal_places=2)
+    costo_mantenimiento = models.DecimalField(max_digits=10, decimal_places=2)
+    margen_utilidad = models.DecimalField(max_digits=10, decimal_places=2)
+    imagen_producto = models.ImageField(
+        upload_to="productos/",
+        default="productos/logo.png"
+    )
     usuario = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(null=True, blank=True)
@@ -55,27 +63,40 @@ class Producto(models.Model):
     def __str__(self):
         return self.nombre_producto
 
-# ?? ======================
-# ?? Mesas
-# ?? ======================
+# ** ======================
+# ** MESAS
+# ** ======================
 class Mesa(models.Model):
+    ESTADO_LIBRE = 0
+    ESTADO_OCUPADA = 1
+
+    ESTADOS_CHOICES = [
+        (ESTADO_LIBRE, "Libre"),
+        (ESTADO_OCUPADA, "Ocupada"),
+    ]
+
     numero_mesa = models.IntegerField(unique=True)
-    estado_mesa = models.IntegerField(null=True)
-    pedido_asociado = models.IntegerField(null=True)
+    estado_mesa = models.IntegerField(
+        choices=ESTADOS_CHOICES,
+        default=ESTADO_LIBRE,
+        null=True,
+        blank=True,
+    )
+    pedido_asociado = models.IntegerField(null=True, blank=True)
     usuario = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
     creado_en = models.DateTimeField(auto_now_add=True)
-    actualizado_en = models.DateTimeField(null=True, blank=True)
+    actualizado_en = models.DateTimeField(auto_now=True, null=True, blank=True)
 
     def __str__(self):
-        return self.numero_mesa, self.estado_mesa, self.pedido_asociado
+        return f"Mesa {self.numero_mesa} (Estado: {self.estado_mesa}, Pedido: {self.pedido_asociado})"
 
-# ?? ======================
-# ?? Pedidos
-# ?? ======================
+# ** ======================
+# ** PEDIDOS
+# ** ======================
 class Pedido(models.Model):
     numero_pedido = models.AutoField(primary_key=True)
     mesa = models.ForeignKey('Mesa', on_delete=models.CASCADE, related_name='pedidos')
-    productos = models.ManyToManyField('Producto', through='PedidoProducto', related_name='pedidos')  # Relación con el modelo intermedio
+    productos = models.ManyToManyField('Producto', through='PedidoProducto', related_name='pedidos')
     total_pedido = models.IntegerField()
     estado_pedido = models.IntegerField(default=0)
     usuario = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
@@ -83,21 +104,22 @@ class Pedido(models.Model):
     actualizado_en = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
-        return self.numero_pedido
+        return f"Pedido #{self.numero_pedido}"
+
 class PedidoProducto(models.Model):
-    pedido = models.ForeignKey('Pedido', on_delete=models.CASCADE)  # Relación con Pedido
-    producto = models.ForeignKey('Producto', on_delete=models.CASCADE)  # Relación con Producto
-    cantidad = models.PositiveIntegerField()  # Cantidad de este producto en el pedido
+    pedido = models.ForeignKey('Pedido', on_delete=models.CASCADE)
+    producto = models.ForeignKey('Producto', on_delete=models.CASCADE)
+    cantidad = models.PositiveIntegerField()
 
     class Meta:
-        unique_together = ('pedido', 'producto')  # Evita duplicados
+        unique_together = ('pedido', 'producto')
 
     def __str__(self):
-        return self.pedido.numero_pedido, self.producto.nombre, self.cantidad
+        return f"{self.pedido.numero_pedido} - {self.producto} x{self.cantidad}"
 
-# ?? ======================
-# ?? Inventarios
-# ?? ======================
+# ** ======================
+# ** INVENTARIOS
+# ** ======================
 class UnidadMedida(models.Model):
     nombre = models.CharField(max_length=50, unique=True)
     abreviatura = models.CharField(max_length=10, unique=True)
@@ -132,8 +154,23 @@ class Insumo(models.Model):
     )
     stock = models.DecimalField(
         max_digits=12,
-        decimal_places=3,
-        default=Decimal("0.000")
+        decimal_places=1,
+        default=Decimal("0.0")
+    )
+    stock_min = models.DecimalField(
+        max_digits=12,
+        decimal_places=1,
+        default=Decimal("0.0")
+    )
+    precio_compra = models.DecimalField(
+        max_digits=12,
+        decimal_places=1,
+        default=Decimal("0.0")
+    )
+    precio_venta = models.DecimalField(
+        max_digits=12,
+        decimal_places=1,
+        default=Decimal("0.0")
     )
     usuario = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
     creado_en = models.DateTimeField(auto_now_add=True)
@@ -142,7 +179,6 @@ class Insumo(models.Model):
     def __str__(self):
         return self.nombre
 class MovimientoInsumo(models.Model):
-
     ENTRADA = "entrada"
     SALIDA = "salida"
     TIPOS = (
@@ -151,7 +187,8 @@ class MovimientoInsumo(models.Model):
     )
     insumo = models.ForeignKey(
         Insumo,
-        on_delete=models.CASCADE
+        on_delete=models.CASCADE,
+        related_name="movimientos"
     )
     tipo = models.CharField(
         max_length=10,
@@ -159,12 +196,11 @@ class MovimientoInsumo(models.Model):
     )
     cantidad = models.DecimalField(
         max_digits=12,
-        decimal_places=3
+        decimal_places=1
     )
     observacion = models.TextField(blank=True)
     usuario = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
     creado_en = models.DateTimeField(auto_now_add=True)
-    actualizado_en = models.DateTimeField(null=True, blank=True)
 class ProductoInsumo(models.Model):
 
     producto = models.ForeignKey(
@@ -178,13 +214,20 @@ class ProductoInsumo(models.Model):
     )
 
     cantidad = models.DecimalField(
-        max_digits=10,
-        decimal_places=3
+        max_digits=12,
+        decimal_places=1
     )
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['producto', 'insumo'],
+                name='unique_producto_insumo'
+            )
+        ]
 
-# ?? ======================
-# ?? Cierres de caja
-# ?? ======================
+# ** ======================
+# ** CIERRES DE CAJA
+# ** ======================
 class Cierre(models.Model):
     base_cierre = models.IntegerField()
     retiros_cierre = models.IntegerField()
@@ -201,6 +244,3 @@ class Cierre(models.Model):
 
     def __str__(self):
         return self.base_cierre, self.retiros_cierre, self.vEfectivo_cierre, self.vNequi_cierre, self.vDavip_cierre, self.vTotal_cierre, self.tCaja_cierre, self.us_caja, self.obs_cierre   
-
-
-#TODO: IMPLMENTAR AL SISTEMA LA GESTION DE INSUMOS

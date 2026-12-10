@@ -5,30 +5,74 @@
 ** gestionar_pedidos.html, agregar_pedidos.html, editar_pedidos.html
 ** ================================*/
 
-.pedidos-container {
-  flex: 1;
+/* **==========================
+* COMANDA
+* ============================= */
+.comanda-container {
+  padding-right: 16px;
+  padding-left: 0;
 }
 
-.grupos-filters{
-  max-height: 125px !important;
+.tabla-container {
+    height: 60%;
+    overflow-x: hidden;
+}
+
+#tabla-comanda {
+  table-layout: fixed;
+  width: 100%;
+}
+
+/* Ajusta anchos según tus 4 columnas */
+#tabla-comanda th:nth-child(1) { width: 42%; } /* PRODUCTO */
+#tabla-comanda th:nth-child(2) { width: 15%; } /* CANTIDAD */
+#tabla-comanda th:nth-child(3) { width: 20%; } /* PRECIO * C/U. */
+#tabla-comanda th:nth-child(4) { width: 23%; } /* ACCION */
+
+#tabla-comanda td {
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.total-container{
+  height: 40%;
+}
+
+CSS
+
+
+
+/* **==========================
+* AGREGAR PRODUCTO
+* ============================= */
+.productos-container .card,
+.panel-grupos {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.productos-container .card-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.panel-grupos {
+  height: 20%;
+  width: 100%;
+}
+
+.panel-grupos .card-body {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  white-space: nowrap;
-  font-size: 1rem;
 }
 
-.productos-container{
-  max-height: 530px;
-  overflow-y: auto !important;
-  overflow-x: hidden;
-  white-space: nowrap;
-}
-
-.productos-description{
-  height: 50px;
-  max-height: 50px;
-  overflow-y: auto;
-  overflow-x: hidden;
+.grupos-lista {
+  min-height: 100%;
+  align-content: flex-start;
 }
 
 .check-grupos:hover{
@@ -37,18 +81,135 @@
 
 .check-grupos:active{
   -webkit-animation: jello-horizontal 5s both;
-        animation: jello-horizontal 5s both;
+  animation: jello-horizontal 5s both;
 }
 
-/**===LAYOUT===*/
-
-.text-adjust{
-  font-size: clamp(6px, 1vw, 12px);  
+.panel-productos {
+  height: 80%;
+  width: 100%;
+  min-height: 0;
+  padding-top: 8px !important;
 }
+
+
+.producto-description-text{
+  font-size: 80%;
+}
+
+.producto-price-text{
+  color: rgb(169, 255, 173);
+}
+
+#productos-filter{
+    width: 200px !important;
+}
+
+.producto-card:hover{
+    border:var(--success) 1px solid !important;
+    transition: ease-in 0.2s border;
+}
+
+.producto-add-btn:active, .producto-add-btn:hover{
+  background-color: var(--success) !important;
+  transition: ease-in-out 0.1s background;
+}
+
+.producto-remove-btn:active, .producto-delete-btn:active, .producto-remove-btn:hover, .producto-delete-btn:hover{
+  background-color: var(--orange) !important;
+  transition: ease-in-out 0.1s background;
+}
+
+/* **==========================
+* GENERAL
+* ============================= */
 
 fieldset, input, span{
   height: calc(1.6em + 0.30rem + 1px) !important;
 }
 
+.agregar-pedido-container {
+  height: 100%;
+  min-height: 0;
+}
 
-/** Al seleccionar un check de grupos mostrar los productos de esa categoria de grupos y ocultar los que no */
+.comanda-container,
+.productos-container {
+  height: 100%;
+  width: 50%;
+  min-height: 0;
+}
+
+.text-bg-lighter{
+  color: rgba(6, 6, 6, 0.766);
+  background-color: rgba(255, 255, 255, 0.906);
+}
+
+/* **==========================
+* RESPONSIVE
+* ============================= */
+/*?? DESKTOP*/
+@media (max-width: 991.9px) {
+
+  /* * COMANDA*/
+  .comanda-container {
+    height: 60%;
+    width: 100%;
+    padding-right: 0;
+    padding-bottom: 16px;
+  }
+
+  /* * AGREGAR PRODUCTO*/
+  .productos-container {
+    height: 40%;
+    width: 100%;
+  }
+
+  .panel-grupos {
+    height: 100%;
+    width: 30%;
+  }
+
+  .panel-productos {
+    height: 100%;
+    width: 70%;
+    padding-top: 0 !important;
+    padding-left: 8px !important;
+  }
+
+}
+
+/*?? TABLET*/
+@media (max-width: 767.9px) {
+
+   /* * AGREGAR PRODUCTO*/
+  .grupos-lista .check-grupos {
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+    font-size: 0.85rem;
+  }
+
+  #productos-filter{
+    width: 90px !important;
+  }
+
+}
+
+/*?? MOBILE*/
+@media (max-width: 479.9px) {
+
+  /* * COMANDA*/
+  .tabla-comanda{
+    height: 45%;
+  }
+
+  /* * AGREGAR PRODUCTO*/
+  .subpanel-groups .card-body {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  #productos-filter{
+    width: 120px !important;
+  }
+
+}

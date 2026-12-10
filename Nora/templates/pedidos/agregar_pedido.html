@@ -1,179 +1,375 @@
 {% extends "base.html" %}
+
 {% load static %}
+
 {% load humanize %}
+
+{% load l10n %}
 
 {% block title %}Agregar Pedido{% endblock %}
 
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'css/pedidos/styles.css' %}">
+    <link rel="stylesheet" href="{% static 'css/pedidos/change-calculator.css' %}">
 {% endblock %}
 
 {% block content %}
-    <section class="pedidos-container h-100 d-flex flex-row">
 
-        <!--Tabla de comanda-->
-        <div class="table-container p-3 h-100 w-60">
-            <div class="card card-shadow border border-warning border-opacity-50 h-100">
+    <section class="container-fluid p-3 h-100">
 
-                <div class="card-header card-hf-shadow d-flex justify-content-between align-items-center bg-black border-bottom border-warning border-opacity-50">
+        <div class="agregar-pedido-container row rg-3 m-0">
 
-                    <h3 class="fw-bold m-0 flex-wrap text-warning">Pedido #{{ siguiente_numero_pedido }}</h3>
-                    <!-- <h6 class="bg-success text-wrap rounded m-0 p-2">
-                        <i class="bi bi-border-width"></i>
-                        Mesa {{ mesa_seleccionada }}
-                    </h6> -->
+            <div class="comanda-container">
 
-                </div>
+                <div class="comanda-content bg-dark border border-warning rounded border-opacity-50 h-100">
 
-                <div class="card-body card-body-shadow d-flex flex-column gap-2">
+                    <div class="card h-100">
 
-                </div>
+                        <div class="card-header bg-black border-bottom border-opacity-50 border-warning d-flex justify-content-between p-2">
 
-                <div class="card-footer card-hf-shadow border-top border-warning border-0 border-opacity-50 bg-black">
+                            <h3 class="fw-bold flex-wrap m-0 text-warning">
+                                {% if es_barra %}
+                                    LLevar #{{ numero_barra }}
+                                {% else %}
+                                    Mesa #{{ mesa_seleccionada }}
+                                {% endif %}
+                            </h3>
 
-                </div>
+                            <span class="badge border border-warning border-opacity-50 h-100 bg-dark">
 
-            </div>
-        </div>
+                                <h5 class="fw-bold flex-wrap m-0 text-warning">Pedido #{{ siguiente_numero_pedido }}</h5>
 
-        <!--Seleccion de productos-->
-        <div class="selection-container ps-0 p-3 h-100 w-40">
-            <div class="card card-shadow border border-warning border-opacity-50 h-100">
+                            </span>
 
-                <div class="card-header card-hf-shadow d-flex justify-content-between bg-black border-bottom border-warning border-opacity-50">
-                    
-                    <h3 class="fw-bold m-0 flex-wrap text-warning"> 
-                        {% if es_barra %}
-                            LLevar {{ numero_barra }}
-                        {% else %}
-                            Mesa {{ mesa_seleccionada }}
-                        {% endif %}
-                        </h3>
-                    <button class="btn btn-sm btn-warning btn-oroz shadow-inset-left-bottom hover-lift clicker-btn" id="backButton">
-                        <i class="bi bi-arrow-90deg-left me-1"></i> Volver
-                    </button>
-
-                </div>
-
-                <div class="card-body card-body-shadow d-flex flex-column gap-2 p-2">
-
-                    <div class="groups-list card bg-danger-subtle border border-danger border-opacity-50">
-
-                        <div class="card-header d-flex flex-row card-hf-shadow bg-black text-warning border-bottom border-danger border-opacity-50 p-1 ps-2">
-                            <i class="bi bi-plus-lg me-1"></i>
-                            <h5 class="m-0 fw-bold">Grupos</h5>
                         </div>
 
-                        <div class="grupos-filters card-body card-body-shadow rounded-bottom p-1">
-                            <div class="container">
-                                <div class="row">
-                                    {% for grupo in grupos %}
-                                        <div class="col-4 p-1">
-                                            <input class="toggle-panel-products btn-check hover-lift shadow-inset-left-bottom w-100" 
-                                            name="options-outlined" 
-                                            id="{{ grupo.id }}" 
-                                            data-relation="{{ grupo.id }}"
-                                            autocomplete="off" 
-                                            type="radio"
-                                           
-                                            >
+                        <div class="card-body p-2 h-100">
 
-                                            <label class="check-grupos btn btn-outline-light w-100 px-1 text-adjust shadow-inset-left-bottom fw-bold hover-lift" 
-                                            for="{{ grupo.id }}">
-                                                {{ grupo.nombre_grupo }}
-                                            </label>
-                                        </div>
-                                    {% endfor %}
-                                </div>
-                            </div>
-                        </div>
+                            <div class="card card-shadow border border-warning border-opacity-50 h-100">
 
-                    </div>
-                    
-                    <div class="productos-list card bg-secondary-subtle h-100 border border-danger border-opacity-50">
+                                {% include "components/cards/header/title_and_tooltip.html" with add_title="Comanda" tooltip_description="Selecciona un producto o mas para generar una comanda." %}
 
-                        <div class="card-header d-flex justify-content-between align-items-center card-hf-shadow bg-black text-warning border-bottom border-danger border-opacity-50 p-1 ps-2">
+                                <div class="card-body bg-danger-subtle card-body-shadow p-2 rounded-bottom d-flex flex-column">
 
-                            <div class="d-flex flex-row">
-                                <i class="bi bi-plus-lg me-1"></i>
-                                <h5 class="m-0 fw-bold">Productos</h5>
-                            </div>
+                                    <!--  !! VIDUALIZACION DE COMANDA-->
+                                    <div class="tabla-container border border-warning bg-dark border-opacity-50 rounded-bottom px-0" id="tablaContainer">
 
-                            <div class="productos-filter border border-success border-opacity-50 rounded d-flex flex-column p-0">
-                                <fieldset class="input-group input-group-sm active-border-group border-opacity-50">
-                                    <input class="border-0 bg-secondary-subtle rounded rounded-end-0"
-                                    placeholder="Buscar Productos"
-                                    id="product-filter"
-                                    type="text">
-                                    <label class="input-group-text bg-secondary-subtle text-success border border-success border-0"
-                                    for="product-filter">
-                                        <i class="bi bi-search"></i>
-                                    </label>
-                                </fieldset>
-                            </div>
-                            
-                        </div>
+                                        <table class="table table-sm table-hover table-bordered border-warning border-opacity-50 w-100 mb-0"
+                                        id="tabla-comanda" >
 
-                        <!--TODO: CONFIGURAR BOTONES MAS Y MENOS PARA AGREGAR O QUITAR EL PRODUCTO DE LA TABLA-->
-                        <div class="productos-container card-body card-body-shadow rounded-bottom d-flex flex-column gap-2 p-2">
-                            {% for producto in productos %}
-                                <div class="panel-products card border-warning border-opacity-50"
-                                id="product-card card-body-shadow"
-                                data-relation="{{ producto.grupo_id }}"
-                                data-nombre="{{ producto.nombre_producto }}"
-                                >
-                                    <div class="row g-0 b">
+                                            <thead class="table-secondary border-warning border-opacity-50 border-top-0">
 
-                                        <div class="col-md-3 border-end border-warning border-opacity-50">
-                                            <img src="{% static 'img/logo.png' %}" class="img-fluid rounded-start" alt="...">
-                                        </div>
+                                                <tr>
 
-                                        <div class="col-md-7">
-                                            <div class="d-flex flex-column p-2">
-                                                <h5 class="text-wrap text-adjust fw-bold border m-0 text-warning text-3d">{{ producto.nombre_producto }}</h5>
-                                            
-                                                <p class="productos-description border card-text text-wrap m-0"><small>{{ producto.descripcion }}</small></p>
+                                                    <th class="text-adjust border-start-0">PRODUCTO</th>
+                                                    <th class="text-adjust text-center">CANTIDAD</th>
+                                                    <th class="text-adjust text-center">PRECIO * C/U.</th>
+                                                    <th class="text-adjust text-center border-end-0">ACCION</th>
 
-                                                <div class="d-flex justify-content-end border">
-                                                    <span class="badge bg-success-subtle border border-success border-opacity-50 shadow-inset-left-bottom"><small class="text-3d">${{ producto.precio | intcomma }}</small></span>
+                                                </tr>
+
+                                            </thead>
+
+                                            <tbody>
+
+                                            </tbody>
+
+                                        </table>
+
+                                    </div>
+
+                                    <!-- !! ACTUALIZACION/FINALIZACION COMANDA-->
+                                    <div class="total-container py-2 px-0 pb-0">
+
+                                        <div class="bg-dark rounded border border-warning border-opacity-50 h-100 m-0 p-2 d-flex flex-column gap-2">
+
+                                            <div class="input-group w-100">
+                                                <span class="input-group-text m-0 w-35 bg-primary-subtle border-success">TOTAL CUENTA:</span>
+                                                <span class="input-group-text m-0 border-start-0 border-end-0 ps-1 text-center w-5 bg-success-subtle border-success">$</span>
+                                                <span class="input-group-text border-start-0 m-0 w-40 ps-0 text-start bg-success-subtle border-success" id="show-total-producto">0</span>
+                                                <span class="input-group-text m-0 px-0 text-center w-20 bg-success-subtle border-success border-start-0">
+                                                    <button type="button"
+                                                            class="btn btn-sm btn-success px-1 w-100 border-0 rounded-start-0 shadow-inset-left-bottom fw-bold"
+                                                            id="calc-dialog">
+                                                        <i class="bi bi-cash-coin"></i> Devueltas
+                                                    </button>
+                                                </span>
+                                            </div>
+
+                                            <div class="w-100">
+                                                <div class="border border-warning border-opacity-50 rounded p-1 bg-warning-subtle">
+
+                                                    <legend class="text-adjust m-0 mb-1 fw-bold text-warning">Medios de pago</legend>
+
+                                                    <form class="input-group w-100 pb-2"
+                                                    id="form-productos"
+                                                    data-numero-mesa="{% if es_barra %}{{ numero_barra }}{% else %}{{ mesa_seleccionada }}{% endif %}"
+                                                    data-numero-pedido="{{ siguiente_numero_pedido }}"
+                                                    data-es-barra="{{ es_barra|yesno:'true,false' }}"
+                                                    data-codigo-origen="{{ mesa_seleccionada }}"
+                                                    method="post">
+
+                                                        {% csrf_token %}
+
+                                                        {% include "components/cards/body/form/radio_medio_pago.html" with id="check-efectivo" value="2" checked=True first_radio=True text_content="EFECTIVO" %}
+
+                                                        {% include "components/cards/body/form/radio_medio_pago.html" with id="check-nequi" value="3" bg_color="pink" half_radio=True text_content="NEQUI" %}
+
+                                                        {% include "components/cards/body/form/radio_medio_pago.html" with id="check-daviplata" value="4" bg_color="danger" half_radio=True text_content="DAVIPLATA" %}
+
+                                                        {% include "components/cards/body/form/radio_medio_pago.html" with id="check-tarjeta" value="5" bg_color="primary" last_radio=True text_content="TARJETA" %}
+
+                                                        <input class="w-100" type="" name="datos-pedido">
+
+                                                    </form>
                                                 </div>
                                             </div>
-                                        </div>
 
-                                        <div class="col-2 border">
-                                            <div class="btn-group-vertical w-100 h-100" role="group" aria-label="Vertical button group">
-
-                                                <button type="button" class="btn btn-primary shadow-inset-left-bottom rounded-start-0">
-                                                    <i class="bi bi-plus-lg"></i>
-                                                </button>
-
-                                                <button type="button" class="btn btn-danger shadow-inset-left-bottom rounded-start-0">
-                                                    <i class="bi bi-dash-lg"></i>
-                                                </button>
-
-                                            </div>
                                         </div>
 
                                     </div>
+
                                 </div>
-                            {% endfor %}
+
+                        </div>
+
+                        </div>
+
+                        <div class="card-footer bg-black border-top border-opacity-50 border-warning">
+                            
+                            <div class="d-flex justify-content-between">
+                                <button class="save-btn btn btn-success shadow-inset-left-bottom hover-lift" 
+                                type="button"
+                                form="form-productos"
+                                id="btn-finalizar-cuenta"
+                                data-msj_create="Desea COBRAR esta cuenta"
+                                data-estado-cuenta="0">
+                                    $ COBRAR
+                                </button>
+
+                                <button class="save-btn btn btn-primary shadow-inset-left-bottom hover-lift" 
+                                type="button"
+                                form="form-productos"
+                                id="btn-comandar-cuenta"
+                                data-msj_create="Desea COMANDAR y GUARDAR esta cuenta"
+                                data-estado-cuenta="1">
+                                    COMANDAR
+                                </button>
+                            </div>
+
                         </div>
 
                     </div>
-                </div>
 
-                <div class="card-footer card-hf-shadow border-top border-warning border-opacity-50 bg-black">
-                    <div class="d-flex flex-row">
-                        <buttton class="btn btn-light shadow-inset-left-bottom">
-                           <i class="bi bi-calculator"></i> Calculadora
-                        </buttton>
-                    </div>
                 </div>
 
             </div>
+
+            <div class="productos-container px-0">
+
+                <div class="productos-content bg-dark border border-warning rounded border-opacity-50 h-100">
+
+                    <div class="card h-100">
+
+                        <div class="card-header bg-black border-bottom border-opacity-50 border-warning d-flex justify-content-between p-2">
+                            
+                            <h3 class="fw-bold flex-wrap m-0 text-warning"> + Agregar Producto</h3>
+
+                            <button class="btn btn-sm btn-warning btn-oroz shadow-inset-left-bottom hover-lift clicker-btn" id="backButton">
+                                <i class="bi bi-arrow-90deg-left me-1"></i> Volver
+                            </button>
+
+                        </div>
+
+                        <div class="card-body overflow-y-auto p-2 d-flex flex-column" style="min-height: 0;">
+
+                            <div class="row m-0 p-0 h-100" style="min-height: 0;">
+
+                                <!--!! FILTROS POR GRUPOS-->
+                                <div class="panel-grupos card p-0 border border-warning border-opacity-50">
+
+                                    <div class="card-header border-bottom border-warning border-opacity-50 bg-black" title="Filtrar por Grupos">
+                                        <h5 class="m-0 fw-bold text-truncate text-warning"># Filtrar por Grupos</h5>
+                                    </div>
+
+                                    <div class="card-body rounded-bottom bg-danger-subtle p-1" id="panelGrupos">
+
+                                        <div class="grupos-lista row m-0 p-0">
+
+                                            {% for grupo in grupos %}
+                                                <div class="col-lg-4 col-md-6 col-12 p-1">
+                                                    
+                                                    <input class="toggle-panel-products btn-check hover-lift shadow-inset-left-bottom w-100"
+                                                    name="options-outlined"
+                                                    id="{{ grupo.id }}"
+                                                    data-relation="{{ grupo.id }}"
+                                                    autocomplete="off"
+                                                    type="radio">
+
+                                                    <label class="check-grupos btn btn-outline-light w-100 px-1 text-adjust shadow-inset-left-bottom fw-bold hover-lift text-truncate"
+                                                    for="{{ grupo.id }}"
+                                                    title="{{ grupo.nombre_grupo }}"
+                                                    >
+                                                        {{ grupo.nombre_grupo }}
+                                                    </label>
+
+                                                </div>
+                                            {% endfor %}
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                                <!--!! SELECCION DE PRODUCTOS-->
+                                <div class="panel-productos px-0">
+
+                                    <div class="card p-0 border border-warning border-opacity-50 rounded h-100">
+
+                                        <div class="card-header d-flex justify-content-between align-items-center card-hf-shadow bg-black text-warning border-bottom border-warning border-opacity-50">
+
+                                            <div class="d-flex flex-row">
+
+                                                <h5 class="m-0 fw-bold text-truncate text-warning">* Productos</h5>
+
+                                            </div>
+
+                                            <form class="productos-filter border border-warning border-opacity-50 rounded d-flex flex-column p-0" id="searchFormProductos">
+
+                                                <fieldset class="input-group input-group-sm active-border-group border-opacity-50 rounded">
+
+                                                    <input class="border-0 bg-secondary-subtle rounded rounded-end-0 ps-2"
+                                                    placeholder="Buscar Producto"
+                                                    id="productos-filter"
+                                                    type="text">
+
+                                                    <label class="input-group-text bg-secondary-subtle text-success border border-success border-0"
+                                                    for="productos-filter">
+                                                        <i class="bi bi-search"></i>
+                                                    </label>
+
+                                                </fieldset>
+
+                                            </form>
+                                            
+                                        </div>
+
+                                        <div class="card-body card-body-shadow overflow-y-auto bg-danger-subtle p-1 rounded-bottom h-100" id="panelProductos">
+
+                                            <div class="d-flex flex-column gap-2 p-1">
+
+                                                {% for producto in productos %}
+
+                                                    <div class="producto-card card border-warning border-opacity-50 p-0"
+                                                    data-producto-id="{{ producto.id }}"
+                                                    data-producto-grupo-id="{{ producto.grupo_id }}"
+                                                    data-producto-nombre="{{ producto.nombre_producto }}"
+                                                    data-producto-precio="{{ producto.precio_venta }}"
+                                                    >
+
+                                                        <div class="row rounded g-0">
+
+                                                            <div class="col-3 border border-end border-warning border-opacity-50 d-flex justify-content-center align-items-center bg-black rounded-start">
+
+                                                                <img src="{{ producto.imagen_producto.url }}" class="img-fluid rounded-start" alt="{{ producto.nombre_producto }}">
+
+                                                            </div>
+
+                                                            <div class="col-8 card-body card-body-shadow rounded-0 border-0 p-0">
+
+                                                                <div class="card d-flex flex-column rounded-0 border-0 h-100">
+
+                                                                    <h5 class="card-header border-bottom border-warning border-opacity-25 p-1 ps-2 fw-bold text-warning text-truncate text-3d m-0 border-0 h-25">
+                                                                        
+                                                                        {{ producto.nombre_producto }}
+
+                                                                    </h5>
+                                                                
+                                                                    <div class="card-body border-0 m-0 p-1 d-flex align-items-center h-50">
+                                                                        
+                                                                        <p class="producto-description-text p-0 ps-2 m-0 text-truncate" title="{{ producto.descripcion }}">{{ producto.descripcion }}</p>
+                                                                    
+                                                                    </div>
+
+                                                                    <div class="card-footer align-items-center border border-top border-warning border-opacity-25 d-flex justify-content-between border-0 py-1 px-2 fw-bold h-25">
+
+                                                                        <span class="badge h-75 border border-light border-opacity-50 text-bg-light py-0 d-flex align-items-center shadow-inset-left-bottom">#{{ producto.grupo.nombre_grupo }}</span>
+
+                                                                        <h5 class="text-3d m-0 producto-price-text">
+                                                                            
+                                                                            ${{ producto.precio_venta|unlocalize|floatformat:"0" }}
+
+                                                                        </h5>
+
+                                                                    </div>
+
+                                                                </div>
+
+                                                            </div>
+
+                                                            <div class="col-1 p-0">
+
+                                                                <div class="btn-group-vertical h-100 w-100 p-0 bg-black rounded-end" role="group" aria-label="Vertical button group">
+
+                                                                    <button class="producto-add-btn btn btn-primary p-1 shadow-inset-left-bottom rounded-start-0"
+                                                                    type="button" id="btn-agregar-producto">
+
+                                                                        <i class="bi bi-plus-lg"></i>
+
+                                                                    </button>
+
+                                                                    <button class="producto-remove-btn btn btn-danger p-1 shadow-inset-left-bottom rounded-start-0"
+                                                                    type="button" id="btn-remover-producto">
+
+                                                                        <i class="bi bi-dash-lg"></i>
+                                                                        
+                                                                    </button>
+
+                                                                </div>
+                                                                
+                                                            </div>
+
+                                                        </div>
+                                                        
+                                                    </div>
+
+                                                {% endfor %}
+
+                                            </div>
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                         <div class="card-footer bg-black border-top border-opacity-50 border-warning">
+                            
+                            <div class="d-flex flex-row">
+                                <button class="btn btn-light shadow-inset-left-bottom" id="open-calculator">
+                                <i class="bi bi-calculator"></i> Calculadora
+                                </button>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
         </div>
 
     </section>
+
+    {% include "components/cards/dialog_calc_devueltos.html" %}
+
 {% endblock %}
 
 {% block extra_js %}

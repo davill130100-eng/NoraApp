@@ -16,14 +16,19 @@
 
                     {% csrf_token %}
 
-                    <div class="form-general-content">
+                    <div class="d-flex flex-column gap-3">
 
                         {% include "components/cards/body/form/input_form.html" with for_label_input_id="nombre_insumo" name_label="Nombre Insumo" name_required=True input_focus=True input_name="nombre_insumo"   %}
 
                         <fieldset class="filter rounded p-2">
 
                             <label class="form-label m-0" 
-                            for="tipo_insumo">Tipo Insumo</label>
+                            for="tipo_insumo">
+                            <p class="m-0 mt-1">
+                                Tipo Insumo
+                                <span class="text-danger fw-bold">*</span>
+                            </p>
+                            </label>
 
                             <div class="input-group active-border-group">
 
@@ -52,7 +57,12 @@
                         <fieldset class="filter rounded p-2">
 
                             <label class="form-label m-0" 
-                            for="unid_medida">Unidad Medida</label>
+                            for="unid_medida">
+                            <p class="m-0 mt-1">
+                                Unidad Medida
+                                <span class="text-danger fw-bold">*</span>
+                            </p>
+                            </label>
 
                             <div class="input-group active-border-group">
 
@@ -78,9 +88,17 @@
 
                         </fieldset>
 
-                        {% include "components/cards/body/form/input_form.html" with for_label_input_id="stock_insumo" name_label="Cantidad stock" name_required=True input_name="stock_insumo" input_icon="bi-123" %}
+                        {% include "components/cards/body/form/input_form.html" with for_label_input_id="stock_insumo" name_label="Cantidad stock" name_required=True input_name="stock_insumo" input_icon="bi-123" input_placeholder="Digite un valor" limit_ten_num=True %}
 
-                        {% include "components/cards/body/form/submit_cancel_btns.html" with btn_cancel=True url_btn_cancel="gestionar_insumos" data_msj_create="Está seguro de agregar este insumo" %}
+                        {% include "components/cards/body/form/input_form.html" with for_label_input_id="precio_compra_insumo" name_label="Precio Compra por UM" name_required=True input_name="precio_compra" input_icon="bi-123" input_placeholder="Digite un valor" limit_ten_num=True input_icon="bi-currency-dollar" %}
+
+                        {% include "components/cards/body/form/input_form.html" with for_label_input_id="precio_venta_insumo" name_label="Precio Venta por UM" name_required=True input_name="precio_venta" input_icon="bi-123" input_placeholder="Digite un valor" limit_ten_num=True input_icon="bi-currency-dollar" %}
+
+                        {% include "components/cards/body/form/input_form.html" with for_label_input_id="stock_min_insumo" name_label="Stock Minimo" name_required=True input_name="stock_min" input_icon="bi-123" input_placeholder="Digite un valor" limit_ten_num=True %}
+
+                        {% include "components/cards/body/form/submit_cancel_btns.html" with btn_cancel=True url_btn_cancel="gestionar_insumos" data_msj_create="Está seguro de agregar este insumo"%}
+
+
                     </div>
 
                 </form>

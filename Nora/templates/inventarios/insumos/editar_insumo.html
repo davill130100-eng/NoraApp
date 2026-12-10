@@ -16,7 +16,7 @@
 
                     {% csrf_token %}
 
-                    <div class="form-general-content">
+                    <div class="d-flex flex-column gap-3">
 
                         {% include "components/cards/body/form/input_form.html" with for_label_input_id="nombre_insumo" name_label="Nombre Insumo" name_required=True input_focus=True input_name="nombre_insumo" input_value=insumo.nombre %}
 
@@ -90,7 +90,14 @@
 
                         </fieldset>
 
+                        {% include "components/cards/body/form/input_form.html" with for_label_input_id="precio_compra_insumo" name_label="Precio Compra por UM" name_required=True input_name="precio_compra" input_icon="bi-123" input_placeholder="Digite un valor" limit_ten_num=True input_icon="bi-currency-dollar" input_value=insumo.precio_compra %}
+
+                        {% include "components/cards/body/form/input_form.html" with for_label_input_id="precio_venta_insumo" name_label="Precio Venta por UM" name_required=True input_name="precio_venta" input_icon="bi-123" input_placeholder="Digite un valor" limit_ten_num=True input_icon="bi-currency-dollar" input_value=insumo.precio_venta %}
+
+                        {% include "components/cards/body/form/input_form.html" with for_label_input_id="stock_min_insumo" name_label="Stock Minimo" name_required=True input_name="stock_min" input_icon="bi-123" input_placeholder="Digite un valor" limit_ten_num=True input_value=insumo.stock_min %}
+                        
                         {% include "components/cards/body/form/submit_cancel_btns.html" with btn_cancel=True btn_save_text="Actualizar" url_btn_cancel="gestionar_insumos" data_msj_create="Está seguro de actualizar este insumo" %}
+                        
                     </div>
 
                 </form>

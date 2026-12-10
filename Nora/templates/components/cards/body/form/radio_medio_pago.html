@@ -1,0 +1,18 @@
+<span class="input-group-text p-0 {% if width %}{{ width }}{% else %}w-25{% endif %}">
+
+    <input class="btn-check hover-lift shadow-inset-left-bottom w-100"
+           name="{{ name|default:'medio_pago' }}"
+           id="{{ id }}"
+           {% if value %}value="{{ value }}"{% endif %}
+           autocomplete="off"
+           {% if checked %}checked{% endif %}
+           type="radio">
+
+    <label class="btn btn-outline-{{ bg_color|default:'success' }} border-light border-opacity-75 w-100 px-1 text-adjust text-light shadow-inset-left-bottom fw-bold hover-lift text-truncate {% if first_radio %}rounded-start rounded-end-0{% elif last_radio %}rounded-start-0 rounded-end{% elif half_radio %}rounded-0{% endif %}"
+    for="{{ id }}">
+
+        {{ text_content|default:'check radio' }}
+
+    </label>
+
+</span>

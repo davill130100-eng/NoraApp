@@ -1,0 +1,30 @@
+ <fieldset class="filter rounded p-2 pt-0 w-100">
+
+    <label class="form-label m-0" for="{{ lable_for_input_id }}">
+
+        {{ textarea_label|default:"Observación" }}
+
+        {% if obs_required %}
+
+            <span class="text-danger">*</span>
+
+        {% endif %}
+
+    </label>
+
+    <div class="input-group active-border-group">
+
+        <span class="input-group-text px-1 bg-black border border-dark">
+
+            <i class="bi bi-pen text-orange"></i>
+
+        </span>
+
+        <textarea class="form-control border-0 input-not-focus" 
+        {% if height_px %}style="height: {{ height_px }}px;"{% endif %}
+        id="{{ lable_for_input_id }}" 
+        name="{{ textarea_name }}">{% if edit %}{{ obs_value }}{% endif %}</textarea>
+
+    </div>
+
+</fieldset>

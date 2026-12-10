@@ -1,13 +1,13 @@
-{% load static %}
-
 <div class="card-footer card-hf-shadow bg-black border-top border-warning border-opacity-50 d-flex justify-content-end">
 
     <button class="btn btn-sm btn-success btn-oroz hover-lift shadow-inset-left-bottom clicker-btn" 
-    type="submit" 
-    form="filtrar_registros"
-    >
+    type="submit"
+    {% if btn_id %} id="{{ btn_id }}" {% endif %}
+    form="{{ form_btn|default:'filtrar_registros' }}">
 
-        <i class="bi {{ icon_btn|default:'bi-search' }} me-1"></i></i>{{ text_btn|default:'Buscar' }}
+        <i class="bi {{ icon_btn|default:'bi-search' }} me-1"></i>
+        
+        {{ text_btn|default:'Buscar' }}
 
     </button>
 

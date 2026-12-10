@@ -7,14 +7,14 @@
  * Requisitos:
  * - Cada elemento filtrable debe tener el atributo:
  *
- *   data-nombre="Nombre del producto"
+ *   data-producto-nombre="Nombre del producto"
  *
  * Ejemplo HTML:
  *
  * <input class="filtro-productos" type="text">
  *
- * <button class="producto-btn" data-nombre="Coca Cola">
- *   Coca Cola
+ * <button class="producto-btn" data-producto-nombre="Cola Cola">
+ *   Cola Cola
  * </button>
  *
  * Uso:
@@ -79,15 +79,11 @@ export class ProductFilter {
         );
 
         if (!this.inputs.length) {
-            throw new Error(
-                `No se encontraron elementos para "${this.inputSelector}".`
-            );
+            return;
         }
 
         if (!this.items.length) {
-            throw new Error(
-                `No se encontraron elementos para "${this.itemSelector}".`
-            );
+            return;
         }
 
         this.inputs.forEach(input => {
@@ -125,7 +121,7 @@ export class ProductFilter {
 
         this.items.forEach(item => {
             const itemName =
-                (item.dataset.nombre || '')
+                (item.dataset.productoNombre || '')
                     .trim()
                     .toLowerCase();
 
@@ -148,7 +144,7 @@ export class ProductFilter {
 
         this.items.forEach(item => {
             const itemName =
-                (item.dataset.nombre || '')
+                (item.dataset.productoNombre || '')
                     .trim()
                     .toLowerCase();
 

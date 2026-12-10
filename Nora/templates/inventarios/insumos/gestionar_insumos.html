@@ -8,7 +8,7 @@
 
     <section class="container-general h-100 d-flex flex-row">
 
-        <!--Filtros Tipos insumo-->
+        <!--Filtros insumos-->
         <div class="container-filters p-3">
 
             <div class="card-shadow border border-warning border-opacity-50 card h-100">
@@ -70,7 +70,7 @@
 
         </div>
 
-        <!--Tabla Tipos insumo-->
+        <!--Tabla Registros-->
         <div class ="container-data ps-0 p-3 w-100">
 
             <div class="card-shadow card border border-warning border-opacity-50 h-100">
@@ -92,9 +92,11 @@
 
                                 {% include "components\cards\body\table\th_general.html" with text="TIPO INSUMO" %}
 
-                                {% include "components\cards\body\table\th_general.html" with text="UNIDAD MEDIDA" %}
+                                {% include "components\cards\body\table\th_general.html" with text="UN. MEDIDA" %}
 
-                                {% include "components\cards\body\table\th_general.html" with text="STOCK" %}
+                                {% include "components\cards\body\table\th_general.html" with text="$ COMPRA POR UM" %}
+
+                                {% include "components\cards\body\table\th_general.html" with text="$ VENTA POR UM" %}
 
                                 {% if request.user.is_superuser %}
 
@@ -124,7 +126,9 @@
 
                                     {% include "components/cards/body/table/td_general.html" with data=ins.unidad_medida.abreviatura %}
 
-                                    {% include "components/cards/body/table/td_general.html" with data=ins.stock %}
+                                    {% include "components/cards/body/table/td_general.html" with data=ins.precio_compra bg_color="bg-primary" price=True %}
+
+                                    {% include "components/cards/body/table/td_general.html" with data=ins.precio_venta bg_color="bg-success" price=True %}
 
                                     {% if request.user.is_superuser %}
 
@@ -136,7 +140,7 @@
 
                                             {% include "components/buttons/edit_row_button.html" with to_url="editar_insumo" data_id=ins.id %}
 
-                                            {% include "components/buttons/delete_row_button.html" with data_delete_url="eliminar_insumo" data_id=ins.id data_msj_delete="Está seguro que desea eliminar el tipo de insumo: " data_concat=ti.nombre %}
+                                            {% include "components/buttons/delete_row_button.html" with data_delete_url="eliminar_insumo" data_id=ins.id data_msj_delete="Está seguro que desea eliminar el tipo de insumo: " data_concat=ins.nombre %}
 
                                         </td>
 

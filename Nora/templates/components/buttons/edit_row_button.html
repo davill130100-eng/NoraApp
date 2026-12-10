@@ -1,7 +1,7 @@
 {% load static %}
 
 <a class="btn btn-sm btn-{{ btn_color|default:'warning'}} btn-oroz hover-lift shadow-inset-left-bottom clicker-btn {% if add_class %}{{add_class}}{% endif %}"
-   {% if to_url and data_id %}href="{% url to_url data_id %}{% endif %}"
+   {% if to_url and data_id %}href="{% url to_url data_id %}"{% endif %}
    data-bs-toggle="tooltip"
    data-bs-placement="{{ tooltip_place|default:'left' }}"
    data-bs-title="{{ tooltip_title|default:'Editar'}}"

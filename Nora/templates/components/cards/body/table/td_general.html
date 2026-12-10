@@ -1,5 +1,7 @@
 {% load static %}
 
-<td class="text-start bg-secondary-subtle">
-    {{ data }} {%  if concat_data %} ({{ concat_data }}) {% endif %}
+<td class="text-start {% if bg_color %}{{ bg_color }}{% else %}bg-secondary-subtle{% endif %}">
+
+   {% if price %}$ {% endif %} {{ data }} {%  if concat_data %} ({{ concat_data }}) {% endif %}
+
  </td>

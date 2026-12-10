@@ -143,4 +143,6 @@ MESSAGE_TAGS = {
     messages.ERROR: 'error',
 }
 
-
+# Almacenamiento ruta de imagenes
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'myProject' / 'media'

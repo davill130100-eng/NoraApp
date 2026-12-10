@@ -10,49 +10,50 @@
 
     <section class="container-general h-100 d-flex flex-row">
 
-        <!--Filtros-->
+        <!--Filtros Pedidos-->
         <div class="container-filters p-3">
 
             <div class="card-shadow border border-warning border-opacity-50 card h-100">
 
-                {% include "components/cards/header/title_and_btn_action.html" with panel_title="Pedidos" btn_hide=True d_none=True %}
+                {% include "components/cards/header/title_and_btn_action.html" with panel_title="Pedidos" btn_hide=True %}
 
-                <div class="card-body card-body-shadow bg-dark h-100">
+                <div class="card-body card-body-shadow bg-dark">
 
                     <h5 class="fw-bold text-warning">Buscar registros por:</h5>
 
-                    <div class="form-container">
+                    <form class="form-filters"
+                    method="get" 
+                    id="filtrar_registros">
 
-                        <!--TODO: START RESSPONSIVE-->
-                        <form class="form-filters"
-                        method="get" 
-                        id="filtrar_registros">
+                        {% csrf_token %} 
 
-                            {% csrf_token %} 
+                        {% include "components/cards/body/form/filter_name.html" with lable_for_input_id="monto" input_focus=True label_text="Numero pedido" input_name="q" input_value=query input_icon="bi-123" input_placeholder="Digitar numero" %}
 
-                            {% include "components/cards/body/form/filter_name.html" with lable_for_input_id="monto" input_focus=True label_text="Numero pedido" input_name="q" input_value=query input_icon="bi-123" input_placeholder="Digitar numero" %}
+                        {% include "components/cards/body/form/filter_date_range.html" %}
 
-                            {% include "components/cards/body/form/filter_date_range.html" %}
+                        <fieldset class="filter rounded p-2 filter-field" style="height: 80px;">
+                            
+                            <label class="form-label m-0" for="medio_pago">
 
-                            <fieldset class="filter rounded p-2 filter-field" style="height: 80px;">
+                                Medio de pago
+
+                            </label>
+
+                            <select class="form-select" id="medio_pago"  name="medio_pago">
+
+                                <option value="">Seleccionar</option>
+
+                                <option value="2" {% if estado == "2" %}selected{% endif %}>Efectivo</option>
+
+                                <option value="3" {% if estado == "3" %}selected{% endif %}>Nequi</option>
+
+                                <option value="4" {% if estado == "4" %}selected{% endif %}>Daviplata</option>
                                 
-                                <label class="form-label m-0" for="medio_pago">
-                                    Medio de pago
-                                </label>
+                            </select>
 
-                                <select class="form-select" id="medio_pago"  name="medio_pago">
-                                    <option value="">Seleccionar</option>
-                                    <option value="2" {% if estado == "2" %}selected{% endif %}>Efectivo</option>
-                                    <option value="3" {% if estado == "3" %}selected{% endif %}>Nequi</option>
-                                    <option value="4" {% if estado == "4" %}selected{% endif %}>Daviplata</option>
-                                </select>
-
-                            </fieldset>
-                        
-                        </form>
-                        <!--TODO: END RESSPONSIVE-->
-
-                    </div>
+                        </fieldset>
+                    
+                    </form>
 
                 </div>
 
@@ -67,7 +68,7 @@
 
             <div class="card-shadow card border border-warning border-opacity-50 h-100">
 
-                {% include "components/cards/header/title_and_btn_action.html" with btn_hide=True panel_title="Registros" %}
+                {% include "components/cards/header/title_and_tooltip.html" with add_title="Registros" tooltip_description="Gestiones los pedidos de venta a traves de los botones de ACCION." %}
 
                 <div class="card-body card-body-shadow bg-dark">
 
@@ -128,11 +129,17 @@
 
                                             {% elif pedido.estado_pedido == 3 %}
 
-                                                {% include "components/cards/body/table/td_span_tp_pedido.html" with span_text="Nequi" span_color="primary" %}
+                                                {% include "components/cards/body/table/td_span_tp_pedido.html" with span_text="Nequi" span_color="pink" %}
 
                                             {% elif pedido.estado_pedido == 4 %}
 
                                                 {% include "components/cards/body/table/td_span_tp_pedido.html" with span_text="Daviplata" span_color="danger" %}
+
+                                            {% endif %}
+
+                                            {% if pedido.estado_pedido == 5 %}
+                                            
+                                                {% include "components/cards/body/table/td_span_tp_pedido.html" with span_text="Tarjeta" span_color="primary" %}
 
                                             {% endif %}
 

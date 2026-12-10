@@ -1,8 +1,8 @@
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth import login as auth_login
 from django.contrib import messages
-from django.db import DatabaseError, IntegrityError, transaction
-from django.db.models import Sum
+from django.db import IntegrityError, transaction
+from django.db.models import F, ExpressionWrapper, DecimalField
 from django.http import JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
@@ -10,20 +10,22 @@ from django.utils.timezone import  localtime, now, make_aware
 from decimal import Decimal, InvalidOperation
 from datetime import datetime, timedelta
 from .decorators import base_today_required
+
 import json
 
-from .models import Producto, Grupo, Mesa, Pedido, PedidoProducto, Base, Retiro, Cierre, UnidadMedida, TipoInsumo, Insumo, MovimientoInsumo
+from .models import Producto, Grupo, Mesa, Pedido, PedidoProducto, Base, Retiro, Cierre, UnidadMedida, TipoInsumo, Insumo, MovimientoInsumo, ProductoInsumo
 
 from .utils.login import auth_form
-from .utils.pedidos import sum_total_pedidos_utils, percent_by_status_pedido_utils, total_by_status_pedido_utils
+from .utils.pedidos import pedidos_utils, sum_total_pedidos_utils, percent_by_status_pedido_utils, total_by_status_pedido_utils
 from .utils.arqueos import get_total_sum
 from .utils.dates import query_date_range, validate_base_today, get_date_range
 from .utils.validations import monto_observation_required
+from .utils.normalice import decimal_normalizer
 
-# =======================
-# LOGIN
-# =======================
-# ** Finalizado
+# ?? Finalizado
+# **=======================
+# **LOGIN
+# **=======================
 def login(request):
     try:
         if request.method == 'POST':
@@ -70,10 +72,10 @@ def login(request):
         {'form': form}
     )
 
-# =======================
-# PRINCIPAL
-# =======================
 # !! Pendiente: Desarrollar funcionalidades para informe: - 3 Productos mas vendidos en el mes, - 3 Insumos proximos a agotarse, - dia de la semana con menor venta en el mes
+# **=======================
+# **PRINCIPAL
+# **=======================
 @login_required
 @base_today_required
 def index(request):
@@ -114,11 +116,11 @@ def index(request):
         return render(request, 'errores/error_general.html', {'error_message': str(e)})
 
     return render(request, 'index/index.html', context)
-    
-# =======================
-# BARRA
-# =======================
-# ** Finalizados
+
+# ?? Finalizado
+# **=======================
+# **BARRA
+# **=======================
 @login_required
 @base_today_required
 def barra(request):
@@ -176,10 +178,10 @@ def obtener_mesas(request):
 
         return JsonResponse({'error': str(e)}, status=500)
 
-# =======================
-# BASES
-# =======================
-# ** Finalizados
+# ?? Finalizados
+# **=======================
+# **BASES
+# **=======================
 @login_required
 @base_today_required
 def gestionar_bases(request):
@@ -259,10 +261,9 @@ def agregar_base(request):
 @base_today_required
 def editar_base(request, base_id):
     try:
+        base = get_object_or_404(Base, id=base_id)
 
         if request.method == 'POST':
-
-            base = get_object_or_404(Base, id=base_id)
 
             monto = request.POST.get('base_dia')
             observacion = request.POST.get('base_observacion')
@@ -295,10 +296,10 @@ def editar_base(request, base_id):
     
     return render(request, 'bases/editar_base.html', {'base': base})
 
-# =======================
-# RRETIROS DE CAJA
-# =======================
-# **contemplar retiros por medios de pago
+# !!contemplar retiros por medios de pago
+# **=======================
+# **RETIROS DE CAJA
+# **=======================
 @login_required
 @base_today_required
 def gestionar_retiros(request):
@@ -375,10 +376,9 @@ def agregar_retiro(request):
 @base_today_required
 def editar_retiro(request, retiro_id):
     try:
+        retiro = get_object_or_404(Retiro, id=retiro_id)
 
         if request.method == 'POST':
-
-            retiro = get_object_or_404(Retiro, id=retiro_id)
 
             monto = request.POST.get('retiro_monto')
             observacion = request.POST.get('retiro_observacion')
@@ -426,10 +426,10 @@ def eliminar_retiro(request, retiro_id):
 
     return redirect('gestionar_retiros')
 
-# ** Implementacion de tarjeta
-# =======================
-# ARQUEO DE CAJA
-# =======================
+# !! Implementacion de tarjeta
+# **=======================
+# **ARQUEO DE CAJA
+# **=======================
 @login_required
 @base_today_required
 def arqueo_caja(request):
@@ -515,10 +515,10 @@ def arqueo_caja(request):
         'fecha_fin': fecha_fin.date(),
     })
 
-# ** Implementacion de tarjeta
-# =======================
-# CIERRES DE CAJA
-# =======================
+# !! Implementacion de tarjeta
+# **=======================
+# **CIERRES DE CAJA
+# **=======================
 @login_required
 @base_today_required
 def gestionar_cierres(request):
@@ -730,10 +730,10 @@ def editar_cierre(request, cierre_id):
 
     return render(request, 'cierres/editar_cierre.html', {'cierre': cierre})
 
-# ** Finalizados
-# =======================
-# GRUPOS
-# =======================
+# ?? Finalizados
+# **=======================
+# **GRUPOS
+# **=======================
 @login_required
 @base_today_required
 def gestionar_grupos(request):
@@ -752,7 +752,7 @@ def gestionar_grupos(request):
 
         return render(request, 'errores/error_general.html', {'error_message': str(e)})
     
-    return render(request, 'grupos/gestionar_grupos.html', {'grupos': grupos})
+    return render(request, 'gestion_productos/grupos/gestionar_grupos.html', {'grupos': grupos})
 
 @login_required
 @base_today_required
@@ -791,16 +791,16 @@ def agregar_grupo(request):
 
         return render(request, 'errores/error_general.html', {'error_message': str(e)})
 
-    return render(request, 'grupos/agregar_grupo.html')
+    return render(request, 'gestion_productos/grupos/agregar_grupo.html')
     
 @login_required
 @base_today_required
 def editar_grupo(request, grupo_id):
     try:
 
-        if request.method == 'POST':
+        grupo = get_object_or_404(Grupo, id=grupo_id)
 
-            grupo = get_object_or_404(Grupo, id=grupo_id)
+        if request.method == 'POST':
 
             nombre = request.POST.get('nombre_grupo')
             usuario = request.user
@@ -831,7 +831,7 @@ def editar_grupo(request, grupo_id):
 
         return render(request, 'errores/error_general.html', {'error_message': str(e)})
     
-    return render(request, 'grupos/editar_grupo.html', {'grupo': grupo})
+    return render(request, 'gestion_productos/grupos/editar_grupo.html', {'grupo': grupo})
 
 @login_required
 @base_today_required
@@ -850,10 +850,10 @@ def eliminar_grupo(request, grupo_id):
 
     return redirect('gestionar_grupos')
 
-# ** Finalizados
-# =======================
-# MESAS
-# =======================
+# ?? Finalizados
+# **=======================
+# **MESAS
+# **=======================
 @login_required
 @base_today_required
 def gestionar_mesas(request):
@@ -985,10 +985,10 @@ def eliminar_mesa(request, mesa_id):
     
     return redirect('gestionar_mesas')
 
-
-# =======================
-# INVENTARIOS
-# =======================
+# ?? Finalizados
+# **=======================
+# **INVENTARIOS
+# **=======================
 @login_required
 @base_today_required
 def gestionar_inventarios(request):
@@ -1002,7 +1002,7 @@ def gestionar_inventarios(request):
     
     return render(request, 'inventarios/principal.html')
 
-# UNIDADES MEDIDA
+# **UNIDADES MEDIDA
 @login_required
 @base_today_required
 def gestionar_unidades_medida(request):
@@ -1135,7 +1135,7 @@ def eliminar_unidad(request, unidad_id):
     
     return redirect('gestionar_unidades')
 
-#TIPOS INSUMO
+# **TIPOS INSUMO
 @login_required
 @base_today_required
 def gestionar_tipos_insumo(request):
@@ -1251,7 +1251,7 @@ def eliminar_tipo_insumo(request, tp_insumo_id):
     
     return redirect('gestionar_tipos_insumo')
 
-#INSUMOS
+# **INSUMOS
 @login_required
 @base_today_required
 def gestionar_insumos(request):
@@ -1299,7 +1299,18 @@ def agregar_insumo(request):
             nombre = request.POST.get('nombre_insumo')
             tipo_id = request.POST.get('tipo_insumo')
             unid_medida_id = request.POST.get('unid_medida')
-            stock = request.POST.get('stock_insumo')
+            stock = decimal_normalizer.replace_comma(
+                request.POST.get('stock_insumo')
+            )
+            precio_compra = decimal_normalizer.replace_comma(
+                request.POST.get('precio_compra')
+            )
+            precio_venta = decimal_normalizer.replace_comma(
+                request.POST.get('precio_venta')
+            )
+            stock_min = decimal_normalizer.replace_comma(
+                request.POST.get('stock_min')
+            )
 
             try:
 
@@ -1321,9 +1332,21 @@ def agregar_insumo(request):
                     
                     return redirect('agregar_insumo')
 
-                if not stock or float(stock) < 0:
+                if not stock or stock < 0:
                 
                     messages.warning(request, 'El valor stock del insumo es invalido.')
+                    
+                    return redirect('agregar_insumo')
+
+                if not precio_compra or precio_compra < 0 or not precio_venta or precio_venta < 0:
+                                
+                    messages.warning(request, 'El valor de precio venta y precio compra del insumo no son validos.')
+                                    
+                    return redirect('agregar_insumo')
+
+                if not stock_min or stock_min < 0:
+                                
+                    messages.warning(request, 'El valor del stock minimo del insumo es invalido.')
                     
                     return redirect('agregar_insumo')
 
@@ -1336,6 +1359,9 @@ def agregar_insumo(request):
                     tipo=tipo,
                     unidad_medida=unid_medida,
                     stock=stock,
+                    precio_compra=precio_compra,
+                    precio_venta=precio_venta,
+                    stock_min=stock_min,
                     usuario=request.user
                 )
 
@@ -1375,7 +1401,19 @@ def editar_insumo(request, insumo_id):
                 nombre = request.POST.get('nombre_insumo')
                 tipo_id = request.POST.get('tipo_insumo')
                 unid_medida_id = request.POST.get('unid_medida')
-                
+                precio_compra = decimal_normalizer.replace_comma(
+                    request.POST.get('precio_compra')
+                )
+                precio_venta = decimal_normalizer.replace_comma(
+                    request.POST.get('precio_venta')
+                )
+                stock_min = decimal_normalizer.replace_comma(
+                    request.POST.get('stock_min')
+                )
+
+                precio_compra = Decimal(precio_compra)
+                precio_venta = Decimal(precio_venta)
+
                 if not nombre or not nombre.strip():
 
                     messages.warning(request, 'El nombre del insumo es requerido.')
@@ -1395,12 +1433,27 @@ def editar_insumo(request, insumo_id):
                     
                     return redirect('editar_insumo', insumo_id=insumo_id)
 
+                if not precio_compra or precio_compra < 0 or not precio_venta or precio_venta < 0:
+                                                
+                    messages.warning(request, 'El valor de precio venta y precio compra del insumo no son validos.')
+
+                    return redirect('editar_insumo', insumo_id=insumo_id)
+
+                if not stock_min or stock_min < 0:
+                                                                
+                    messages.warning(request, 'El valor del stock minimo no es valido.')
+
+                    return redirect('editar_insumo', insumo_id=insumo_id)
+
                 tipo = TipoInsumo.objects.get(id=tipo_id)
                 unid_medida = UnidadMedida.objects.get(id=unid_medida_id)
 
                 insumo.nombre=nombre
                 insumo.tipo=tipo
                 insumo.unidad_medida=unid_medida
+                insumo.precio_compra=precio_compra
+                insumo.precio_venta=precio_venta
+                insumo.stock_min=stock_min
                 insumo.actualizado_en = timezone.now()
                 insumo.usuario=request.user
 
@@ -1442,33 +1495,42 @@ def eliminar_insumo(request, insumo_id):
 
         return render(request, 'errores/error_general.html', {'error_message': str(e)})
     
-    return redirect('gestionar_insumo')
+    return redirect('gestionar_insumos')
 
-#MOVIMIENTOS INVENTARIO
+# **MOVIMIENTOS INVENTARIO
 @login_required
 @base_today_required
 def gestionar_movimientos(request):
     try:
         query = request.GET.get("q", "")
 
-        fecha_inicio = request.GET.get('fecha_inicio')
-        fecha_fin = request.GET.get('fecha_fin')
+        fecha_inicio = request.GET.get("fecha_inicio")
+        fecha_fin = request.GET.get("fecha_fin")
 
         insumos = Insumo.objects.all()
-    
-        if fecha_inicio and fecha_fin:
 
+        if fecha_inicio and fecha_fin:
             query_date_config = {
-                'start': fecha_inicio,
-                'end': fecha_fin,
-                'data': insumos
+                "start": fecha_inicio,
+                "end": fecha_fin,
+                "data": insumos
             }
 
             insumos = query_date_range.calc(query_date_config)
 
-
         if query:
             insumos = insumos.filter(nombre__icontains=query)
+
+        # Valor total del stock según el precio de venta
+        insumos = insumos.annotate(
+            valor_total_stock=ExpressionWrapper(
+                F("stock") * F("precio_compra"),
+                output_field=DecimalField(
+                    max_digits=20,
+                    decimal_places=1
+                )
+            )
+        )
 
         insumos = insumos.order_by("nombre")[:500]
 
@@ -1488,7 +1550,6 @@ def gestionar_movimientos(request):
         },
     )
 
-# !!ADAPTAR A POST DE SWEET ALERT
 @login_required
 @base_today_required
 @transaction.atomic
@@ -1512,7 +1573,6 @@ def registrar_movimiento(request):
                                 
                 return redirect('gestionar_movimientos')
 
-            # Validar tipo
             if tipo not in (
                 MovimientoInsumo.ENTRADA,
                 MovimientoInsumo.SALIDA,
@@ -1522,7 +1582,6 @@ def registrar_movimiento(request):
                                             
                 return redirect('gestionar_movimientos')
 
-            # Validar cantidad
             try:
                 cantidad = Decimal(cantidad.replace(',', '.'))
 
@@ -1538,7 +1597,6 @@ def registrar_movimiento(request):
                                                                     
                 return redirect('gestionar_movimientos')
 
-            # SALIDA
             if tipo == MovimientoInsumo.SALIDA:
                 
                 if cantidad > insumo.stock:
@@ -1550,55 +1608,107 @@ def registrar_movimiento(request):
                 insumo.stock -= cantidad
                 insumo.actualizado_en = timezone.now()
 
-            # ENTRADA
             elif tipo == MovimientoInsumo.ENTRADA:
 
                 insumo.stock += cantidad
                 insumo.actualizado_en = timezone.now()
 
-            # Guardar nuevo stock y actualizar fecha de movimiento
             insumo.save(update_fields=["stock", "actualizado_en"])
 
-            # Registrar movimiento
             movimiento = MovimientoInsumo.objects.create(
                 insumo=insumo,
                 tipo=tipo,
                 cantidad=cantidad,
                 observacion=observacion,
                 usuario=request.user if request.user.is_authenticated else None,
-                actualizado_en=timezone.now()
+                creado_en=timezone.now()
             )
 
-            messages.success(request, 'La cantidad del insumo ha sido actualizada con exito')
+            messages.success(request, f'La cantidad del insumo "{insumo.nombre}" ha sido actualizada con exito')
 
             return redirect('gestionar_movimientos')
 
     except Exception as e:
             return render(request, 'errores/error_general.html', {'error_message': str(e)})
 
+@login_required
+@base_today_required
+def ver_movimiento(request, movimiento_id):
+    try:
+        insumo = get_object_or_404(Insumo, id=movimiento_id)
 
+        fecha_inicio = request.GET.get('fecha_inicio')
+        fecha_fin = request.GET.get('fecha_fin')
 
-#PRODUCTOS
+        if fecha_inicio and fecha_fin:
+
+            query_date_config = {
+                'start': fecha_inicio,
+                'end': fecha_fin,
+                'data': insumo.movimientos.all().order_by("-creado_en")
+            }
+
+            movimientos = query_date_range.calc(query_date_config)
+
+        else:
+            
+            movimientos = insumo.movimientos.all().order_by("-creado_en")[:100]
+
+        return render(
+            request,
+            "inventarios/movimientos/ver_movimiento.html",
+            {
+                "insumo": insumo,
+                "movimientos": movimientos,
+            }
+        )
+
+    except Exception as e:
+        return render(request, 'errores/error_general.html', {'error_message': str(e)})
+
+# ?? Finalizados
+# **=======================
+# **PRODUCTOS
+# **=======================
+@login_required
+@base_today_required
+def gestion_productos(request):
+    try:
+        if request.method == 'GET':
+            pass
+
+    except Exception as e:
+    
+        return render(request, 'errores/error_general.html', {'error_message': str(e)})
+    
+    return render(request, 'gestion_productos/principal.html')
+
 @login_required
 @base_today_required
 def gestionar_productos(request):
     try:
-        productos = Producto.objects.all().order_by('nombre_producto')
-        grupos = Grupo.objects.all()
 
-        query = request.GET.get('q', '')
+        if request.method == 'GET':
 
-        grupo_id = request.GET.get('grupo', '')
+            query = request.GET.get('q', '')
+            grupo_id = request.GET.get('grupo', '')
 
-        if query:
+            productos = Producto.objects.all()
 
-            productos = productos.filter(nombre_producto__icontains=query)
-        if grupo_id:
-            productos = productos.filter(grupo_id=grupo_id)
+            if query:
+                productos = productos.filter(nombre_producto__icontains=query)
+                
+            if grupo_id:
+                productos = productos.filter(grupo_id=grupo_id)
+
+            productos.order_by('nombre_producto')[:100]
+
+            grupos = Grupo.objects.all()
+
     except Exception as e:
         return render(request, 'errores/error_general.html', {'error_message': str(e)})
     
-    return render(request, 'productos/gestionar_productos.html', {
+    return render(request, 'gestion_productos/productos/gestionar_productos.html', {
             'productos': productos,
             'query': query,
             'grupos': grupos,
@@ -1609,100 +1719,447 @@ def gestionar_productos(request):
 @base_today_required
 def agregar_producto(request):
     try:
+
         if request.method == 'POST':
 
             nombre = request.POST.get('nombre_producto')
-            precio = request.POST.get('precio_producto')
-            descripcion = request.POST.get('descripcion_producto')
             grupo_id = request.POST.get('grupo_producto')
+            descripcion = request.POST.get('descripcion_producto')
+            costo_adquisicion = request.POST.get('costo_produccion')
+            precio_relativo_venta = request.POST.get('precio_r_venta')
+            precio_venta = request.POST.get('precio_venta')
+            costo_mantenimiento = request.POST.get('costo_mantenimiento')
+            margen_utilidad = request.POST.get('margen_utilidad')
+            imagen_producto = request.FILES.get("imagen_producto")
+
+            insumos_asociados = request.POST.get(
+                'insumos_asociados',
+                '[]'
+            )
 
             try:
 
                 if not nombre or not nombre.strip():
-                    raise ValueError('El nombre del producto es requerido')
-                if not precio or not precio.strip():
-                    raise ValueError('El precio del producto es requerido')
+                    raise ValueError(
+                        'El nombre del producto es requerido.'
+                    )
+
                 if not grupo_id:
-                    raise ValueError('Debe asignar un grupo al producto')
-                precio = int(precio)
-                if precio < 0:
-                    raise ValueError(f'{precio} no es un valor válido')
-                
+                    raise ValueError(
+                        'Debe asignar un grupo al producto.'
+                    )
+
+                if (
+                    not costo_adquisicion
+                    or not costo_adquisicion.strip()
+                    or Decimal(costo_adquisicion) < 0
+                ):
+                    raise ValueError(
+                        'El valor del costo de adquisición no es valido.'
+                    )
+
+                if (
+                    not precio_relativo_venta
+                    or not precio_relativo_venta.strip()
+                    or Decimal(precio_relativo_venta) < 0
+                ):
+                    raise ValueError(
+                        'El valor del costo de adquisición no es valido.'
+                    )
+
+                if (
+                    not precio_venta
+                    or not precio_venta.strip()
+                    or Decimal(precio_venta) < 0
+                ):
+                    raise ValueError(
+                        'El precio del producto no es valido.'
+                    )
+
+                if (
+                    not costo_mantenimiento
+                    or not costo_mantenimiento.strip()
+                    or Decimal(costo_mantenimiento) < 0
+                ):
+                    raise ValueError(
+                        'El valor del costo de adquisición no es valido.'
+                    )
+
+                if (
+                    not margen_utilidad
+                    or not margen_utilidad.strip()
+                    or Decimal(margen_utilidad) < 0
+                ):
+                    raise ValueError(
+                        'El valor del costo de adquisición no es valido.'
+                    )
+
+
+                try:
+                    insumos_asociados = json.loads(insumos_asociados)
+                except json.JSONDecodeError:
+                    raise ValueError(
+                        'El formato de los insumos asociados no es válido.'
+                    )
+
+                if not isinstance(insumos_asociados, list):
+                    raise ValueError(
+                        'Los insumos asociados deben ser una lista.'
+                    )
+
                 grupo = Grupo.objects.get(id=grupo_id)
 
-                producto = Producto(
-                    nombre_producto=nombre,
-                    descripcion=descripcion,
-                    precio=precio,
-                    grupo=grupo,
-                    usuario=request.user
+                with transaction.atomic():
+
+                    producto = Producto(
+                        nombre_producto=nombre,
+                        grupo=grupo,
+                        descripcion=descripcion,
+                        costo_adquisicion=costo_adquisicion,
+                        precio_relativo_venta=precio_relativo_venta,
+                        precio_venta=precio_venta,
+                        costo_mantenimiento=costo_mantenimiento,
+                        margen_utilidad=margen_utilidad,
+                        imagen_producto=(
+                            imagen_producto
+                            if imagen_producto
+                            else "productos/logo.png"
+                        ),
+                        usuario=request.user
+                    )
+
+                    producto.full_clean()
+                    producto.save()
+
+
+                    for item in insumos_asociados:
+
+                        id_insumo = item.get('id_insumo')
+                        cantidad = item.get('cantidad')
+
+                        if not id_insumo:
+                            raise ValueError(
+                                'Cada insumo debe tener un id_insumo.'
+                            )
+
+                        if cantidad is None:
+                            raise ValueError(
+                                f'El insumo {id_insumo} debe tener una cantidad.'
+                            )
+
+                        cantidad = Decimal(str(cantidad))
+
+                        if cantidad <= 0:
+                            raise ValueError(
+                                f'La cantidad del insumo {id_insumo} '
+                                'debe ser mayor a cero.'
+                            )
+
+                        try:
+                            insumo = Insumo.objects.get(id=id_insumo)
+                        except Insumo.DoesNotExist:
+                            raise ValueError(
+                                f'El insumo con ID {id_insumo} no existe.'
+                            )
+
+                        ProductoInsumo.objects.create(
+                            producto=producto,
+                            insumo=insumo,
+                            cantidad=cantidad
+                        )
+
+                messages.success(
+                    request,
+                    f'Producto "{nombre}" agregado exitosamente.'
                 )
 
-                producto.save()
-
-                messages.success(request, f'Producto "{nombre}" agregado exitosamente.')
-
                 return redirect('gestionar_productos')
-            
+
             except (ValueError, TypeError) as e:
 
-                messages.error(request, f'Error: {str(e)}')
+                messages.error(
+                    request,
+                    f'Error: {str(e)}'
+                )
+
                 return redirect('agregar_producto')
-        
+
+        grupos = Grupo.objects.all()
+        insumos = Insumo.objects.all()
+        tp_insumos = TipoInsumo.objects.all()
+
+        return render(
+            request,
+            'gestion_productos/productos/agregar_producto.html',
+            {
+                'grupos': grupos,
+                'insumos': insumos,
+                'tp_insumos': tp_insumos
+            }
+        )
+
     except Exception as e:
 
-        return render(request, 'errores/error_general.html', {'error_message': str(e)})
-    
-    grupos = Grupo.objects.all()
-
-    return render(request, 'productos/agregar_producto.html', {'grupos': grupos})
+        return render(
+            request,
+            'errores/error_general.html',
+            {
+                'error_message': str(e)
+            }
+        )
 
 @login_required
 @base_today_required
 def editar_producto(request, producto_id):
     try:
-        producto = get_object_or_404(Producto, id=producto_id)
+        producto = get_object_or_404(
+            Producto,
+            id=producto_id
+        )
+
         if request.method == 'POST':
-            nombre = request.POST.get('nombre_producto')
-            precio = request.POST.get('precio_producto')
-            descripcion = request.POST.get('descripcion_producto')
+
+            nombre = request.POST.get('nombre_producto').upper()
             grupo_id = request.POST.get('grupo_producto')
-            usuario = request.user
+            descripcion = request.POST.get('descripcion_producto').upper()
+            costo_adquisicion = request.POST.get('costo_produccion')
+            precio_relativo_venta = request.POST.get('precio_r_venta')
+            precio_venta = request.POST.get('precio_venta')
+            costo_mantenimiento = request.POST.get('costo_mantenimiento')
+            margen_utilidad = request.POST.get('margen_utilidad')
+            imagen_producto = request.FILES.get('imagen_producto')
+
+            insumos_asociados = request.POST.get(
+                'insumos_asociados',
+                '[]'
+            )
+
             try:
+
+                # **==============================
+                # VALIDACIONES
+                # **==============================
+
                 if not nombre or not nombre.strip():
-                    raise ValueError('El nombre del producto es requerido')
-                if not precio or not precio.strip():
-                    raise ValueError('El precio del producto es requerido')
+                    raise ValueError(
+                        'El nombre del producto es requerido.'
+                    )
+
                 if not grupo_id:
-                    raise ValueError('Debe asignar un grupo al producto')
-                precio = int(precio)
-                if precio < 0:
-                    raise ValueError(f'{precio} no es un valor válido')
-                now = timezone.now()
-                precio = int(precio)
+                    raise ValueError(
+                        'Debe asignar un grupo al producto.'
+                    )
+
+                if (
+                    not costo_adquisicion
+                    or not costo_adquisicion.strip()
+                    or Decimal(costo_adquisicion) < 0
+                ):
+                    raise ValueError(
+                        'El valor del costo de adquisición no es válido.'
+                    )
+
+                if (
+                    not precio_relativo_venta
+                    or not precio_relativo_venta.strip()
+                    or Decimal(precio_relativo_venta) < 0
+                ):
+                    raise ValueError(
+                        'El valor del precio relativo de venta no es válido.'
+                    )
+
+                if (
+                    not precio_venta
+                    or not precio_venta.strip()
+                    or Decimal(precio_venta) < 0
+                ):
+                    raise ValueError(
+                        'El precio del producto no es válido.'
+                    )
+
+                if (
+                    not costo_mantenimiento
+                    or not costo_mantenimiento.strip()
+                    or Decimal(costo_mantenimiento) < 0
+                ):
+                    raise ValueError(
+                        'El valor del costo de mantenimiento no es válido.'
+                    )
+
+                if (
+                    not margen_utilidad
+                    or not margen_utilidad.strip()
+                    or Decimal(margen_utilidad) < 0
+                ):
+                    raise ValueError(
+                        'El margen de utilidad no es válido.'
+                    )
+
+                # **==============================
+                # PROCESAR INSUMOS
+                # **==============================
+
+                try:
+                    insumos_asociados = json.loads(insumos_asociados)
+                except json.JSONDecodeError:
+                    raise ValueError(
+                        'El formato de los insumos asociados no es válido.'
+                    )
+
+                if not isinstance(insumos_asociados, list):
+                    raise ValueError(
+                        'Los insumos asociados deben ser una lista.'
+                    )
+
                 grupo = Grupo.objects.get(id=grupo_id)
-                producto.nombre_producto = nombre
-                producto.descripcion = descripcion
-                producto.precio = precio
-                producto.grupo = grupo
-                producto.usuario = usuario
-                producto.actualizado_en = now
-                producto.save()
-                messages.success(request, f'Producto "{nombre}" actualizado exitosamente.')
+
+                # **==============================
+                # ACTUALIZACIÓN
+                # **==============================
+
+                with transaction.atomic():
+
+                    producto.nombre_producto = nombre.strip()
+                    producto.grupo = grupo
+                    producto.descripcion = descripcion
+
+                    producto.costo_adquisicion = costo_adquisicion
+                    producto.precio_relativo_venta = precio_relativo_venta
+                    producto.precio_venta = precio_venta
+                    producto.costo_mantenimiento = costo_mantenimiento
+                    producto.margen_utilidad = margen_utilidad
+
+                    producto.actualizado_en = timezone.now()
+                    producto.usuario=request.user
+
+                    # Solo cambiar imagen si se recibió una nueva
+                    if imagen_producto:
+                        producto.imagen_producto = imagen_producto
+
+                    producto.full_clean()
+                    producto.save()
+
+                    # --------------------------------
+                    # Eliminar insumos anteriores
+                    # --------------------------------
+
+                    ProductoInsumo.objects.filter(
+                        producto=producto
+                    ).delete()
+
+                    # --------------------------------
+                    # Crear nuevamente los insumos
+                    # --------------------------------
+
+                    for item in insumos_asociados:
+
+                        if not isinstance(item, dict):
+                            raise ValueError(
+                                'Cada insumo asociado debe ser un objeto válido.'
+                            )
+
+                        id_insumo = item.get('id_insumo')
+                        cantidad = item.get('cantidad')
+
+                        if not id_insumo:
+                            raise ValueError(
+                                'Cada insumo debe tener un id_insumo.'
+                            )
+
+                        if cantidad is None:
+                            raise ValueError(
+                                f'El insumo {id_insumo} debe tener una cantidad.'
+                            )
+
+                        try:
+                            cantidad = Decimal(str(cantidad))
+                        except (InvalidOperation, ValueError, TypeError):
+                            raise ValueError(
+                                f'La cantidad del insumo {id_insumo} no es válida.'
+                            )
+
+                        if cantidad <= 0:
+                            raise ValueError(
+                                f'La cantidad del insumo {id_insumo} '
+                                'debe ser mayor a cero.'
+                            )
+
+                        try:
+                            insumo = Insumo.objects.get(
+                                id=id_insumo
+                            )
+                        except Insumo.DoesNotExist:
+                            raise ValueError(
+                                f'El insumo con ID {id_insumo} no existe.'
+                            )
+
+                        ProductoInsumo.objects.create(
+                            producto=producto,
+                            insumo=insumo,
+                            cantidad=cantidad
+                        )
+
+                messages.success(
+                    request,
+                    f'Producto "{nombre}" actualizado exitosamente.'
+                )
+
                 return redirect('gestionar_productos')
-            except (ValueError, TypeError) as e:
-                messages.error(request, f'Error: {str(e)}')
-                return redirect('editar_producto', producto_id=producto_id)
-            
+
+            except (ValueError, TypeError, InvalidOperation) as e:
+
+                messages.error(
+                    request,
+                    f'Error: {str(e)}'
+                )
+
+                return redirect(
+                    'editar_producto',
+                    producto_id=producto.id
+                )
+
+        # **======================================
+        # DATOS PARA MOSTRAR EL FORMULARIO
+        # **======================================
+
+        grupos = Grupo.objects.all()
+        insumos = Insumo.objects.all()
+        tp_insumos = TipoInsumo.objects.all()
+
+        # Insumos actualmente asociados al producto
+        insumos_producto = ProductoInsumo.objects.filter(
+            producto=producto
+        ).select_related('insumo')
+
+        return render(
+            request,
+            'gestion_productos/productos/editar_producto.html',
+            {
+                'producto': producto,
+                'grupos': grupos,
+                'insumos': insumos,
+                'tp_insumos': tp_insumos,
+                'insumos_producto': insumos_producto
+            }
+        )
+
+    except Producto.DoesNotExist:
+        messages.error(
+            request,
+            'El producto solicitado no existe.'
+        )
+
+        return redirect('gestionar_productos')
+
     except Exception as e:
-        return render(request, 'errores/error_general.html', {'error_message': str(e)})
-    
-    grupos = Grupo.objects.all()
-    return render(request, 'productos/editar_producto.html', {
-        'producto': producto,
-        'grupos': grupos,
-        'grupo_producto': producto.grupo.id,
-    })
+
+        return render(
+            request,
+            'errores/error_general.html',
+            {
+                'error_message': str(e)
+            }
+        )
 
 @login_required
 @base_today_required
@@ -1715,22 +2172,31 @@ def eliminar_producto(request, producto_id):
         messages.error(request, f'Error: {e}')
     return redirect('gestionar_productos')
 
-#PEDIDOS
+
+
+#TODO: AQUI VAMOS
+# **=======================
+# **PEDIDOS
+# **=======================
 @login_required
 @base_today_required
 def gestionar_pedidos(request):
     try:
+
         pedidos = Pedido.objects.all().order_by('-numero_pedido')
         query = request.GET.get('q', '')
         fecha_inicio = request.GET.get('fecha_inicio')
         fecha_fin = request.GET.get('fecha_fin')
         medio_pago = request.GET.get('medio_pago')
+
         if query:
             pedidos = pedidos.filter(numero_pedido__icontains=query)
+
         if fecha_inicio and fecha_fin:
             fecha_inicio_dt = datetime.strptime(fecha_inicio, '%Y-%m-%d')
             fecha_fin_dt = datetime.strptime(fecha_fin, '%Y-%m-%d') + timedelta(days=1) - timedelta(seconds=1)
             pedidos = pedidos.filter(creado_en__range=[fecha_inicio_dt, fecha_fin_dt])
+
         if medio_pago in ['2', '3', '4', '5']:
             pedidos = pedidos.filter(estado_pedido=medio_pago)
 
@@ -1744,68 +2210,158 @@ def gestionar_pedidos(request):
 def agregar_pedido(request, numero_mesa=None):
     try:
         if request.method == 'POST':
-            mesa_id = request.POST.get('mesa')
-            estado = request.POST.get('estado')
-            nuevos_productos = request.POST.get('productos')
-            mesa = get_object_or_404(Mesa, numero_mesa=mesa_id)
-            # Validar: existencia de al menos 1 producto, existencia de mesa,existencia de pedido en mesa
-            if mesa.estado_mesa != 0:
-                messages.error(request, f'Error: La mesa {numero_mesa}, ya cuenta con un pedido en curso')
-                return redirect('index')
+
+            # ==================================
+            # VALIDACION GENERAL
+            # ==================================
+            raw_json = request.POST.get("datos-pedido", "").strip()
+            if not raw_json:
+                messages.warning(request, "No se recibieron los datos de la comanda.")
+                return redirect(request.path)
+
             try:
-                productos = json.loads(nuevos_productos)
-                if not productos:
-                    raise ValueError("Debe seleccionar al menos 1 producto para esta accion")
-                if not mesa_id:
-                    raise ValueError("Esta mesa no existe")
-            except (ValueError) as e:
-                messages.error(request, f'Error: {str(e)}')
-                return redirect('agregar_pedido', numero_mesa=numero_mesa)
-            # Obtener el siguiente número de pedido
-            ultimo_pedido = Pedido.objects.order_by('numero_pedido').last()
-            siguiente_numero_pedido = ultimo_pedido.numero_pedido + 1 if ultimo_pedido else 1
-            # Crear el pedido antes de agregar productos
-            pedido = Pedido.objects.create(
-                numero_pedido=siguiente_numero_pedido,
-                mesa=mesa,
-                total_pedido=0,  # Se actualizará después
-                estado_pedido=int(estado),
-                usuario=request.user
-            )
-            # Calcular total del pedido y asociar productos
-            total_pedido = 0
-            for producto_id, cantidad in productos.items():
+                datos_pedido = json.loads(raw_json)
+            except json.JSONDecodeError:
+                messages.warning(request, "El formato de los datos del pedido no es válido.")
+                return redirect(request.path)
+
+            # ==================================
+            # EXTRACCION Y VALIDACION DE DATOS
+            # ==================================
+            num_pedido = datos_pedido.get("numero_pedido")
+            num_mesa_o_barra = datos_pedido.get("numero_mesa")
+            es_barra = datos_pedido.get("es_barra")
+            nuevos_productos = datos_pedido.get("productos") or []
+            estado_cuenta = datos_pedido.get("estado_cuenta")  # COMANDAR = 1 / COBRAR = 0
+            medio_pago_id = datos_pedido.get("medio_pago")
+
+            if not isinstance(nuevos_productos, list) or len(nuevos_productos) < 1:
+                messages.warning(request, "Debes agregar al menos 1 producto al pedido para continuar.")
+                return redirect(request.path)
+
+            try:
+                estado_mesa_val = int(estado_cuenta)
+            except (TypeError, ValueError):
+                messages.error(request, "El estado de la cuenta no es válido.")
+                return redirect(request.path)
+
+            if estado_mesa_val not in (0, 1):
+                messages.error(request, "Estado de cuenta no soportado.")
+                return redirect(request.path)
+
+            estado_pedido_val = 0
+            if medio_pago_id not in (None, ""):
                 try:
-                    cantidad = int(cantidad)
-                    if cantidad > 0:
-                        producto = get_object_or_404(Producto, id=producto_id)
-                        PedidoProducto.objects.create(pedido=pedido, producto=producto, cantidad=cantidad)
-                        total_pedido += producto.precio * cantidad
-                except (ValueError, Producto.DoesNotExist):
-                    messages.error(request, f'Error con el producto ID {producto_id}')
-                    return redirect('agregar_pedido', numero_mesa=numero_mesa)
-            # Actualizar total del pedido
-            pedido.total_pedido = total_pedido
-            pedido.save()
-            # Actualizar estado de la mesa segun la accion
-            if int(estado) != 1:
-                mesa.estado_mesa = 0
-                mesa.pedido_asociado = None
-                messages.success(request, f'Mesa {numero_mesa}, Pedido #{siguiente_numero_pedido}, finalizado exitosamente')
-                now = timezone.now()
-                pedido.actualizado_en = now
-                pedido.save()
-            else:
-                mesa.estado_mesa = 1
-                mesa.pedido_asociado = siguiente_numero_pedido
-                messages.info(request, f'Mesa {numero_mesa}, Pedido #{siguiente_numero_pedido}, comandado exitosamente')
-            mesa.save()
-            return redirect('barra')
+                    estado_pedido_val = int(medio_pago_id)
+                except (TypeError, ValueError):
+                    messages.error(request, "El medio de pago no es válido.")
+                    return redirect(request.path)
+
+            mesa = pedidos_utils.mesa_manager.get_instance(
+                model=Mesa,
+                mesa_id=num_mesa_o_barra,
+                es_barra=es_barra,
+                fallback_numero_mesa=numero_mesa,
+                strict=True,
+            )
+
+            es_num_pedido_ocupado = pedidos_utils.pedido_associate.validate(
+                model_mesa=Mesa,
+                numero_pedido=num_pedido,
+                es_barra=es_barra,
+                mesa_actual_pk=mesa.pk,
+                excluir_mesa_actual=True,
+            )
+
+            if not es_num_pedido_ocupado["valido"]:
+                messages.error(request, es_num_pedido_ocupado["error"])
+                return redirect("barra")
+
+            pedido_conv = es_num_pedido_ocupado["numero_pedido"]
+
+            # ==================================
+            # CALCULO DE TOTAL Y PRODUCTOS
+            # ==================================
+            productos_a_crear = []
+            total_calculado = 0
+
+            for item in nuevos_productos:
+                prod_id = item.get("id")
+                cantidad_raw = item.get("cantidad")
+
+                try:
+                    cantidad = int(cantidad_raw)
+                except (TypeError, ValueError):
+                    messages.error(request, "La cantidad de un producto no es válida.")
+                    return redirect(request.path)
+
+                if cantidad < 1:
+                    messages.error(request, "Cada producto debe tener cantidad mínima de 1.")
+                    return redirect(request.path)
+
+                producto = Producto.objects.filter(pk=prod_id).first()
+                if producto is None:
+                    messages.error(request, f"El producto con ID {prod_id} no existe.")
+                    return redirect(request.path)
+
+                precio_unitario = getattr(producto, "precio_venta", 0) or 0
+                total_calculado += int(precio_unitario) * cantidad
+                productos_a_crear.append((producto, cantidad))
+
+            # ==================================
+            # CREAR PEDIDO Y ACTUALIZAR MESA
+            # ==================================
+            try:
+                with transaction.atomic():
+                    datos_pedido_crear = {
+                        "mesa": mesa,
+                        "total_pedido": total_calculado,
+                        "estado_pedido": estado_pedido_val if estado_mesa_val == 0 else 1,
+                        "usuario": request.user if request.user.is_authenticated else None,
+                        "actualizado_en": timezone.now(),
+                    }
+
+                    if pedido_conv and not Pedido.objects.filter(pk=pedido_conv).exists():
+                        datos_pedido_crear["numero_pedido"] = pedido_conv
+
+                    pedido = Pedido.objects.create(**datos_pedido_crear)
+
+                    for producto, cantidad in productos_a_crear:
+                        PedidoProducto.objects.create(
+                            pedido=pedido,
+                            producto=producto,
+                            cantidad=cantidad,
+                        )
+
+                    mesa = pedidos_utils.update_estado_mesa.switch(
+                        mesa=mesa,
+                        estado_cuenta=estado_mesa_val,
+                        numero_pedido=pedido.numero_pedido,
+                        usuario=request.user,
+                    )
+            except ValueError as exc:
+                messages.error(request, str(exc))
+                return redirect(request.path)
+
+            # ==================================
+            # MENSAJES Y REDIRECCION
+            # ==================================
+            if estado_mesa_val == 1:
+                messages.success(request, f"Pedido #{pedido.numero_pedido} comandado con exito")
+                return redirect(request.path)
+
+            messages.success(
+                request,
+                f"Pedido #{pedido.numero_pedido} Finalizado con medio pago {medio_pago_id}",
+            )
+            return redirect("barra")
+
+            #TODO: GESTIONAR INVENTARIO POR PRODUCTOS COMAANDADOS O FINALIZADOS, CONTEMPLAR SI SE REMEUVEN O AÑADEN NUEVOS
 
     except Exception as e:
         return render(request, 'errores/error_general.html', {'error_message': str(e)})
-        
-    #Cargar datos para la plantilla
+
+    # Cargar datos para la plantilla
     grupos = Grupo.objects.all().order_by('nombre_grupo')
     productos = Producto.objects.all().order_by('nombre_producto')
     ultimo_pedido = Pedido.objects.order_by('numero_pedido').last()
@@ -1817,7 +2373,7 @@ def agregar_pedido(request, numero_mesa=None):
         'mesa_seleccionada': numero_mesa,
         'es_barra': numero_mesa in [100, 101, 102, 103, 104, 105],
         'numero_barra': numero_mesa - 99 if numero_mesa in [100, 101, 102, 103, 104, 105] else None,
-        'siguiente_numero_pedido': siguiente_numero_pedido
+        'siguiente_numero_pedido': siguiente_numero_pedido,
     })
 
 @login_required
@@ -1826,23 +2382,29 @@ def ver_pedido(request, numero_pedido):
     try:
         pedido = Pedido.objects.get(numero_pedido=numero_pedido)
         productos_con_cantidades = []
-        # Recorrer los productos del pedido y obtener la cantidad de la tabla intermedia
-        for producto in pedido.productos.all():
-            cantidad = PedidoProducto.objects.get(pedido=pedido, producto=producto).cantidad
-            total_producto = producto.precio * cantidad
+
+        detalles = PedidoProducto.objects.filter(pedido=pedido).select_related("producto")
+        for detalle in detalles:
+            producto = detalle.producto
+            cantidad = int(detalle.cantidad or 0)
+            precio_unitario_sin_decimales = pedidos_utils.clean_decimals(
+                getattr(producto, "precio_venta", 0)
+            )
+            total_producto = int(precio_unitario_sin_decimales * cantidad)
+
             productos_con_cantidades.append({
-                'producto': producto,
-                'cantidad': cantidad,
-                'total_producto': total_producto
+                "producto": producto,
+                "cantidad": cantidad,
+                "precio_unitario": precio_unitario_sin_decimales,
+                "total_producto": total_producto,
             })
 
     except Exception as e:
-        return render(request, 'errores/error_general.html', {'error_message': str(e)})
-    
-    # Cargar datos a la plantilla
-    return render(request, 'pedidos/ver_pedido.html', {
-        'pedido': pedido,
-        'productos_con_cantidades': productos_con_cantidades,
+        return render(request, "errores/error_general.html", {"error_message": str(e)})
+
+    return render(request, "pedidos/ver_pedido.html", {
+        "pedido": pedido,
+        "productos_con_cantidades": productos_con_cantidades,
     })
 
 @login_required
@@ -1933,5 +2495,3 @@ def eliminar_pedido(request, numero_pedido):
     except Exception as e:
         return render(request, 'errores/error_general.html', {'error_message': str(e)})
     return redirect('gestionar_pedidos')
-
-

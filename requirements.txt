@@ -5,6 +5,7 @@ asgiref==3.9.0
 Django==5.1.6
 sqlparse==0.5.4
 tzdata==2025.1
+Pillow==12.3.0
 
 # Database
 mysqlclient==2.2.8

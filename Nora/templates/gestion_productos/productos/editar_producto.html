@@ -1,0 +1,444 @@
+{% extends "base.html" %}
+
+{% load static %}
+
+{% load humanize %}
+
+{% load l10n %}
+
+{% block title %}Editar Producto{% endblock %}
+
+{% block extra_css %}
+
+{% endblock %}
+
+{% block content %}
+
+    <section class="add-producto-container h-100 container-fluid">
+
+        <div class="row h-100">
+
+            <!--Agregar producto-->
+            <div class="col-lg-7 py-3 ps-lg-3 px-lg-3 px-3">
+
+                <div class="card card-shadow border border-warning border-opacity-50 h-100">
+
+                    {% include "components/cards/header/title_and_btn_action.html" with panel_title="Editar Producto" btn_hide=False btn_color="warning" btn_id="backButton" btn_icon="bi-arrow-90deg-left" btn_text="Volver" %}
+
+                    <form class="card-body d-flex flex-column gap-3 card-body-shadow bg-dark" 
+                    id="create_product"
+                    enctype="multipart/form-data"
+                    method="post">
+
+                        {% csrf_token %}
+
+                        <div class="container-fluid bg-secondary-subtle">
+
+                            <div class="row border border-warning border-opacity-50 rounded">
+
+                                <div class="col-lg-3 col-md-5 d-flex justify-content-center align-items-center p-3 bg-black rounded">
+
+                                    {% if producto.imagen_producto %}
+                                        <img class="img-fluid rounded border border-warning border-opacity-50"
+                                        src="{{ producto.imagen_producto.url }}"
+                                        id="preview-imagen"
+                                        alt="Imagen de {{ producto.nombre_producto }}">
+                                    {% else %}
+                                        <img class="img-fluid rounded border border-warning border-opacity-50"
+                                        src="{% static 'img/logo.png' %}" 
+                                        id="preview-imagen"
+                                        alt="Sin imagen">
+                                    {% endif %}
+
+                                </div>
+
+                                <div class="col-lg-9 col-md-7 p-0 rounded">
+
+                                    <div class="container-fluid border h-100 rounded">
+
+                                         <div class="row h-100">
+
+                                            <div class="col-lg-6 overflow-hidden pt-3 pe-lg-0">
+
+                                                {% include "components/cards/body/form/input_form.html" with for_label_input_id="nombre_producto" name_label="Nombre producto" name_required=True input_focus=True input_name="nombre_producto" input_placeholder="Digitar nombre" input_value=producto.nombre_producto input_file=True input_file_for_id="imagen_producto" input_file_name="imagen_producto" acept_image=True %}
+
+                                            </div>
+
+                                            <div class="col-lg-6 overflow-hidden pt-3 pe-lg-3">
+
+                                                <fieldset class="filter rounded p-2 pt-0 h-100">
+
+                                                    <label class="form-label m-0" 
+                                                    for="grupo">
+                                                    <p class="m-0 mt-1">
+                                                        Grupo
+                                                        <span class="text-danger fw-bold">*</span>
+                                                    </p>
+                                                    </label>
+
+                                                    <div class="input-group active-border-group">
+
+                                                        <select class="form-select border-0" 
+                                                        id="grupo" 
+                                                        name="grupo_producto">
+
+                                                            <option value="">SELECCIONAR</option>
+
+                                                            {% for grupo in grupos %}
+
+                                                                <option value="{{ grupo.id }}" {% if producto.grupo.id == grupo.id %}selected{% endif %}>
+
+                                                                    {{ grupo.nombre_grupo }}
+
+                                                                </option>
+
+                                                            {% endfor %}
+
+                                                        </select>
+
+                                                    </div>
+
+                                                </fieldset>
+
+                                            </div>
+
+                                            <div class="col-12 py-lg-3 py-3">
+
+                                                {% include "components/cards/body/form/textarea_form.html" with lable_for_input_id="obs_producto" textarea_label="Descripción" name_label="Descripcion" textarea_name="descripcion_producto" height_px="95" edit=True obs_value=producto.descripcion %}
+
+                                            </div>
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <div class="card bg-secondary-subtle border border-warning border-opacity-50">
+
+                            {% include "components/cards/header/only_title.html" with add_title="+ Composición Producto" f_size="5" %}
+
+                            <div class="card-body d-flex flex-column gap-2 pt-3">
+
+                                <div class="contenedor-tabla-productos table-responsive border rounded">
+
+                                    <table class="table  table-dark table-sm border border-secondary table-hover"
+                                    id="tabla-productos">
+
+                                        <thead class="table-secondary">
+
+                                            <tr>
+
+                                                <th>INSUMO</th>
+
+                                                <th>CANT.</th>
+
+                                                <th>COSTO ADQUISICIÓN</th>
+
+                                                <th>PRECIO REL. VENTA</th>
+
+                                            </tr>
+
+                                        </thead>
+
+                                        <tbody id="tabla-insumos-body">
+
+                                            {% for insumo_producto in insumos_producto %}
+
+                                                <tr
+                                                    id="{{ insumo_producto.insumo.id }}"
+                                                    data-precio-compra="{{ insumo_producto.insumo.precio_compra }}"
+                                                    data-precio-venta="{{ insumo_producto.insumo.precio_venta }}"
+                                                    class="fila-animada"
+                                                >
+
+                                                    <td>
+                                                        {{ insumo_producto.insumo.nombre }}
+                                                    </td>
+
+                                                    <td class="text-start">
+
+                                                        <div
+                                                            class="input-group m-0 p-0 rounded border"
+                                                            style="width:100px; height:35px;"
+                                                        >
+
+                                                            <input
+                                                                type="number"
+                                                                step="0.1"
+                                                                min="0"
+                                                                class="form-control input-sm border-0 p-0 ps-2 h-100 producto-cantidad"
+                                                                id="producto_{{ insumo_producto.insumo.id }}"
+                                                                value="{{ insumo_producto.cantidad|unlocalize }}"
+
+                                                            >
+
+                                                            <span class="input-group-text bg-black h-100 border-0">
+
+                                                                <p
+                                                                    class="m-0 text-orange"
+                                                                    style="font-size:13px;"
+                                                                >
+                                                                    {{ insumo_producto.insumo.unidad_medida.abreviatura }}
+                                                                </p>
+
+                                                            </span>
+
+                                                        </div>
+
+                                                    </td>
+
+                                                    <td class="text-start text-primary fw-bold">
+
+                                                        ${{ insumo_producto.insumo.precio_compra|floatformat:1 }}
+                                                        *
+                                                        {{ insumo_producto.insumo.unidad_medida.abreviatura }}
+
+                                                    </td>
+
+                                                    <td class="text-success fw-bold">
+
+                                                        ${{ insumo_producto.insumo.precio_venta|floatformat:1 }}
+                                                        *
+                                                        {{ insumo_producto.insumo.unidad_medida.abreviatura }}
+
+                                                    </td>
+
+                                                </tr>
+
+                                            {% endfor %}
+
+                                        </tbody>
+
+                                    </table>
+
+                                </div>
+
+                                <div class="contenedor-precios d-flex flex-column gap-3">
+
+                                    <div class="container-fluid">
+
+                                        <div class="row">
+
+                                            <div class="col-6 p-0">
+
+                                                {% include "components/cards/body/form/input_form.html" with fieldset_class="bg-dark-ligth" for_label_input_id="costo_produccion" name_label="Costo Adquisición (CA)" input_icon="bi-currency-dollar" input_name="costo_produccion" input_readonly=True input_value=producto.costo_adquisicion|unlocalize %}
+
+                                            </div>
+
+                                            <div class="col-6 pe-0 overflow-hidden">
+
+                                                {% include "components/cards/body/form/input_form.html" with fieldset_class="bg-dark-ligth"  for_label_input_id="precio_r_venta" name_label="Precio Relativo de Venta" input_icon="bi-currency-dollar" input_name="precio_r_venta" input_placeholder="SUM (PRECIO VENTA INSUMOS)" input_readonly=True input_value=producto.precio_relativo_venta|unlocalize %}
+
+                                            </div>
+
+                                        </div>
+
+                                    </div>
+
+                                    <div class="container-fluid">
+
+                                        <div class="row">
+
+                                            <div class="col-6 col-lg-4 col-md-6 overflow-hidden px-0">
+
+                                                {% include "components/cards/body/form/input_form.html" with for_label_input_id="precio_venta" name_label="Precio de Venta (PV)" input_icon="bi-currency-dollar" input_name="precio_venta" name_required=True input_placeholder="Digite un valor" input_value=producto.precio_venta|unlocalize %}
+
+                                            </div>
+
+                                            <div class="col-6 col-lg-4 col-md-6 overflow-hidden pe-0">
+
+                                                {% include "components/cards/body/form/input_form.html" with for_label_input_id="costo_mantenimiento" name_label="Costo Mant. (CM)" input_icon="bi-currency-dollar" input_name="costo_mantenimiento" name_required=True input_placeholder="Digite un valor" input_value=producto.costo_mantenimiento|unlocalize %}
+
+                                            </div>
+
+                                            <div class="col-lg-4 overflow-hidden px-0 pt-3 pt-lg-0 ps-lg-3">
+
+                                                {% include "components/cards/body/form/input_form.html" with fieldset_class="bg-dark-ligth"  for_label_input_id="margen_utilidad" name_label="Margen de Utilidad" input_icon="bi-currency-dollar" input_name="margen_utilidad" input_placeholder="(PV - CA) - CM" input_readonly=True input_value=producto.margen_utilidad|unlocalize %}
+
+                                            </div>
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <input
+                            type="hidden"
+                            id="insumos_asociados"
+                            name="insumos_asociados"
+                            value="[]"
+                        >
+
+                    </form>
+
+                    <div class="card-footer bg-black border-top border-warning border-opacity-50">
+
+                        {% include "components/cards/body/form/submit_cancel_btns.html" with btn_end=True extra_class="btn-sm" data_msj_create="IMPORTANTE: verifique que la informacion de los campos este completa y sea valida. Está seguro de actualizar el producto: " btn_save_icon="bi-floppy" btn_save_text="Actualizar Producto" form_btn="create_product" %}
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!--Insumos-->
+            <div class="panel-insumos col-lg-5 py-lg-3 ps-lg-0 px-lg-3 px-3 pb-lg-3 pb-3">
+
+                <div class="card card-shadow border border-warning border-opacity-50 h-100">
+
+                    {% include "components/cards/header/title_and_tooltip.html" with add_title="+ Insumos" tooltip_description="Filtra, selecciona o borra los insumos requeridos para el producto a crear." %}
+
+                    <div class="card-body card-body-shadow bg-dark">
+
+                        <div class="card border-warning border-opacity-50 h-100 bg-secondary-subtle">
+
+                            {% include "components/cards/header/only_title.html" with f_size="5"  add_title="Buscar insumos por:" %}
+
+                            <div class="card-body d-flex flex-column gap-3 p-3">
+
+                                {% include "components/cards/body/form/filter_name.html" with w_100=True lable_for_input_id="q_nombre_insumo" label_text="Nombre Insumo" input_name="q_nombre_insumo" input_placeholder="Digite un nombre" %}
+
+                                <fieldset class="filter p-2 rounded">
+
+                                    <label class="form-label m-0" 
+                                    for="tipo_insumo">
+
+                                        <p class="m-0">
+                                            Tipo Insumo
+                                        </p>
+
+                                    </label>
+
+                                    <div class="input-group active-border-group">
+
+                                        <select class="form-select border-0" 
+                                        id="tipo_insumo">
+
+                                            <option value="">SELECCIONAR</option>
+
+                                            {% for tp_in in tp_insumos %}
+
+                                                <option value="{{ tp_in.id }}" {% if tp_in.id|stringformat:"s" == tp_insumo_id %}selected{% endif %}>
+
+                                                    {{ tp_in.nombre }}
+
+                                                </option>
+
+                                            {% endfor %}
+
+                                        </select>
+
+                                    </div>
+
+                                </fieldset>
+
+                                <div class="tabla-insumos-container flex-flex-column p-0 h-100 pt-0">
+
+                                    <table class="table table-sm table-hover table-insumos table-responsive border border-warning border-opacity-50 my-0 rounded"
+                                    id="tabla-insumos">
+
+                                        <thead class="table-light">
+
+                                            <tr>
+
+                                                {% include "components\cards\body\table\th_forloop.html" with text="#" %}
+
+                                                <th>NOMBRE INSUMO</th>
+
+                                                <th>TIPO INSUMO</th>
+
+                                                <th>ACCION</th>
+
+                                            </tr>
+
+                                        </thead>
+
+                                        <tbody>
+
+                                            {% for insumo in insumos %}
+
+                                                <tr class="insumo_tr" 
+                                                data-nombre="{{ insumo.nombre }}" data-tipo-insumo="{{ insumo.tipo.id }}">
+
+                                                    {% include "components/cards/body/table/td_forloop.html" %}
+
+                                                    <td>{{ insumo.nombre }}</td>
+
+                                                    <td>{{ insumo.tipo }}</td>
+
+                                                    <td>
+
+                                                        <button class="btn_add_product btn btn-sm btn-oroz btn-primary shadow-inset-left-bottom"
+                                                        data-identificador="{{ insumo.id }}"
+                                                        data-nombre="{{ insumo.nombre }}" data-tipo_insumo="{{ insumo.tipo.id }}"
+                                                        data-unidad_medida="{{ insumo.unidad_medida.abreviatura }}"
+                                                        data-precio_compra="{{ insumo.precio_compra }}"
+                                                        data-precio_venta="{{ insumo.precio_venta }}">
+
+                                                            <i class="bi bi-plus-lg"></i>
+
+                                                        </button>
+
+                                                        <button class="btn_remove_product btn btn-sm btn-oroz btn-danger shadow-inset-left-bottom"
+                                                        data-identificador="{{ insumo.id }}">
+
+                                                            <i class="bi bi-dash"></i>
+
+                                                        </button>
+                                                        
+                                                    </td>
+
+                                                </tr>
+
+                                            {% endfor %}
+
+                                        </tbody>
+
+                                    </table>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="card-footer card-hf-shadow bg-black border-warning border-opacity-50 border-top d-flex justify-content-between">
+
+                        <h5 class="fw-bold m-0 text-warning">Herramientas</h5>
+
+                        <!--TODO: Agregar botones herramientas: Calculadora, manual, etc-->
+
+                            <div class="d-flex gap-2">
+                            {% include "components/buttons/general_button.html" with btn_color="btn-light" btn_id="btn_manual" icon_class="bi-book" text_btn="Manual" %}
+                            </div>
+                        
+                    </div>
+
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+    
+{% endblock %}
+
+{% block extra_js %}
+
+    <script type="module" src="{% static 'js/productos/main.js' %}"></script>
+
+{% endblock %}

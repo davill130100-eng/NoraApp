@@ -1,0 +1,55 @@
+<dialog class="calc-dialog-modal border-opacity-75 border border-warning"
+    id="change-modal" 
+    aria-labelledby="calc-modal-title">
+
+        <div class="calc-modal-header p-2 bg-black border-bottom border-warning border-opacity-75">
+            <div>
+                <h1 class="text-warning text-uppercase">
+                    {% if es_barra %}
+                        LLevar #{{ numero_barra }}
+                    {% else %}
+                        Mesa #{{ mesa_seleccionada }}
+                    {% endif %}
+                </h1>
+                <h5>Calcular devueltos de cuenta en efectivo</h5>
+            </div>
+            <button type="button" class="calc-close-btn border border-danger bg-danger shadow-inset-left-bottom hover-lift" id="close-modal-btn" aria-label="Cerrar calculadora">&times;</button>
+        </div>
+
+        <div class="calc-grid p-2">
+            <section class="calc-panel border border-warning border-opacity-50">
+                <div class="calc-field">
+                    <label for="total">Total a pagar</label>
+                    <div class="calc-input-wrap">
+                        <span class="calc-prefix text-light">$</span>
+                        <input class="border border-primary" type="number" id="total" min="0" step="50" placeholder="0" readonly />
+                    </div>
+                </div>
+
+                <div class="calc-field">
+                    <label for="paid">Efectivo recibido</label>
+                    <div class="calc-input-wrap">
+                        <span class="calc-prefix">$</span>
+                        <input type="number" id="paid" min="0" step="50" placeholder="0" />
+                    </div>
+                    <div class="calc-quick-amounts" id="quick-amounts"></div>
+                </div>
+
+                <div class="calc-actions">
+                    <button type="button" class="calc-btn-clear bg-orange shadow-inset-left-bottom hover-lift" id="btn-clear"><i class="bi bi-eraser pe-1"></i>Limpiar</button>
+                </div>
+            </section>
+
+            <section class="calc-panel border border-warning border-opacity-50" aria-live="polite">
+                <div class="calc-change-box" id="change-box">
+                    <div class="calc-change-label">Cambio / Devuelto</div>
+                    <div class="calc-change-amount" id="change-amount">$ 0</div>
+                </div>
+
+                <div class="calc-breakdown-title">Devueltos sugerido</div>
+                <ul class="calc-breakdown-list" id="breakdown-list">
+                    <li class="calc-empty-msg">Ingresa el efectivo recibido.</li>
+                </ul>
+            </section>
+        </div>
+    </dialog>

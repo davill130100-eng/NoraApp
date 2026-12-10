@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% load static %}
+
+{% block title %}Productos Principal{% endblock %}
+
+{% block content %}
+
+    <section class="d-flex flex-column p-3 h-100">
+
+        <!--* Principal-->
+        <div class="card border h-100 border-warning border-opacity-50">
+
+            {% include "components/cards/header/title_and_btn_action.html" with panel_title="Productos" btn_hide=False btn_color="warning" btn_id="backButton" btn_icon="bi-arrow-90deg-left" btn_text="Volver" %}
+
+            <div class="inventarios-container card-body row m-0 card-body-shadow rounded-bottom p-2">
+
+                <div class="d-flex justify-content-center align-items-center col-lg-6 py-0 px-2 mb-3">
+
+                    <a class="link-underline link-underline-opacity-0"
+                    href="{% url 'gestionar_productos' %}">
+                        
+                        <div class="card-inventario_tool card text-warning border-warning border-opacity-25">
+
+                            {% include "components/cards/header/only_title.html" with add_title="+ Producto" %}
+
+                            <div class="card-body rounded rounded-top-0 p-0 ps-2 card-body-shadow border-top-0 bg-secondary-subtle">
+
+                                <div class="row">
+
+                                    <div class="col-12 p-0 text-center text-">
+
+                                        <i class="bi bi-cup-hot icon-img-inventario-principal"></i>
+
+                                    </div>
+
+                                    <div class="col-12">
+
+                                        <div class="card-body d-flex flex-column gap-3">
+
+                                            <h4 class="card-title">Gestión Producto </h4>
+
+                                            <p class="card-text text-light">Configura los insumos necesarios para establecer un producto. Gestiona cantidades, precios de produccion, precios de venta y margen de utilidad.
+                                            </p>
+
+                                            <p class="card-text text-light">NOTA: Para agregar un producto nuevo al sistema contemple la existencia de este antes de. Verifique antes, que el grupo al que pertenecerá el producto exista.
+                                            </p>
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+                            
+                            </div>
+
+                        </div>
+
+                    </a>
+
+                </div>
+
+                <div class="d-flex justify-content-center align-items-center col-lg-6 py-0 px-2 mb-3">
+
+                    <a class="anchor-inventario link-underline link-underline-opacity-0"
+                    href="{% url 'gestionar_grupos' %}">
+                        
+                        <div class="card-inventario_tool card text-warning border-warning border-opacity-25">
+
+                            {% include "components/cards/header/only_title.html" with add_title="1.  Grupo" %}
+
+                            <div class="card-body rounded rounded-top-0 p-0 card-body-shadow border-top-0 bg-secondary-subtle">
+
+                                <div class="row">
+
+                                    <div class="col-md-5 p-0 text-center text-">
+
+                                        <i class="bi bi-columns-gap icon-img-inventario"></i>
+
+                                    </div>
+
+                                    <div class="col-md-7">
+
+                                        <div class="card-body d-flex flex-column gap-3">
+
+                                            <h4 class="card-title">Gestion Grupos De Producto </h4>
+
+                                            <p class="card-text text-light">Añade, edita o remueve un grupo de producto. Gestiona los grupos de producto necesarios para agrupar y organizar productos.
+                                            </p>
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+                            
+                            </div>
+
+                        </div>
+
+                    </a>
+
+                </div>
+
+            </div>
+
+            <div class="card-footer card-hf-shadow bg-black border-warning border-opacity-50 border-top d-flex justify-content-between">
+
+                <h5 class="fw-bold m-0 text-warning">Herramientas</h5>
+
+                <!--TODO: Agregar botones herramientas: Calculadora, manual, etc-->
+
+                    <div class="d-flex gap-2">
+                    {% include "components/buttons/general_button.html" with btn_color="btn-light" btn_id="btn_manual" icon_class="bi-book" text_btn="Manual" %}
+                    </div>
+                
+            </div>
+                
+        </div>
+
+    </section>
+
+{% endblock %}

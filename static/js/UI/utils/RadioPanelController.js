@@ -1,156 +1,109 @@
 /**
  * @file RadioPanelController.js
- * @description
  * Controlador de radios tipo "toggle" (seleccionable / deseleccionable)
- * que muestra u oculta paneles asociados mediante data-relation.
- *
- * 🔥 COMPORTAMIENTO PRINCIPAL
- * - Los radios funcionan como toggle (no comportamiento nativo)
- * - Click en un radio:
- *    - si estaba activo → se desactiva
- *    - si no estaba activo → se activa
- *
- * - Si NO hay ningún radio seleccionado:
- *    → se muestran TODOS los paneles del grupo
- *
- * - Si hay uno seleccionado:
- *    → solo se muestra su panel asociado
- *
- * 📌 ESTRUCTURA ESPERADA
- *
- * Radio:
- * <input
- *   type="radio"
- *   class="toggle-panel-products"
- *   name="grupo"
- *   data-relation="1"
- * >
- *
- * Panel:
- * <div
- *   class="panel-products"
- *   data-relation="1"
- * >
- *   ...
- * </div>
- *
- * ⚠️ NOTA:
- * Este comportamiento rompe la semántica estándar de radio buttons,
- * ya que HTML no permite desmarcar radios de forma nativa.
+ * que muestra u oculta uno o varios paneles/tarjetas asociados.
  */
-
 export class RadioPanelController {
   /**
    * @param {Object} options
-   * @param {string} options.radioSelector Selector de radios
-   * @param {string} options.panelSelector Selector de paneles
+   * @param {string} [options.radioSelector='.toggle-panel-products']
+   * @param {string} [options.panelSelector='.panel-products']
+   * @param {string} [options.relationAttribute='data-producto-grupo-id'] Atributo en los paneles/cards (fallback a data-relation)
    * @param {boolean} [options.useHidden=true] Usa atributo hidden o display none
+   * @param {ParentNode} [options.scope=document]
    */
   constructor({
     radioSelector = '.toggle-panel-products',
     panelSelector = '.panel-products',
-    useHidden = true
+    relationAttribute = 'data-producto-grupo-id',
+    useHidden = true,
+    scope = document,
   } = {}) {
     if (!radioSelector?.trim()) {
       throw new TypeError('radioSelector debe ser un selector válido');
     }
-
     if (!panelSelector?.trim()) {
       throw new TypeError('panelSelector debe ser un selector válido');
     }
 
-    /** @type {string} */
     this.radioSelector = radioSelector;
-
-    /** @type {string} */
     this.panelSelector = panelSelector;
-
-    /** @type {boolean} */
+    this.relationAttribute = relationAttribute;
     this.useHidden = useHidden;
+    this.scope = scope;
 
-    /** @type {HTMLElement[]} */
+    /** @type {HTMLInputElement[]} */
     this._radios = [];
 
-    /** @type {Map<string, HTMLElement>} */
+    /** @type {Map<string, HTMLElement[]>} */
     this._panelMap = new Map();
 
-    /** @type {boolean} */
-    this._initialized = false;
-
-    /**
-     * Guarda último radio activo por grupo
-     * @type {Map<string, HTMLInputElement>}
-     */
+    /** @type {Map<string, HTMLInputElement>} */
     this._lastChecked = new Map();
 
-    this._handleClick = this._handleClick.bind(this);
+    this._abortController = null;
+    this._initialized = false;
   }
 
-  /**
-   * Inicializa el controlador y registra eventos.
-   * @returns {RadioPanelController}
-   */
   init() {
     if (this._initialized) return this;
 
+    this._abortController = new AbortController();
     this.refresh();
 
-    this._radios.forEach(radio => {
-      radio.addEventListener('click', this._handleClick);
+    this.scope.addEventListener('click', this._handleClick, {
+      signal: this._abortController.signal,
     });
 
     this._initialized = true;
     return this;
   }
 
-  /**
-   * Recarga radios y paneles desde el DOM.
-   * Útil para contenido dinámico.
-   *
-   * @returns {RadioPanelController}
-   */
   refresh() {
-    this._radios = Array.from(
-      document.querySelectorAll(this.radioSelector)
-    );
-
+    this._radios = Array.from(this.scope.querySelectorAll(this.radioSelector));
     this._panelMap.clear();
 
-    document.querySelectorAll(this.panelSelector).forEach(panel => {
-      const relation = panel.dataset.relation?.trim();
-      if (!relation) return;
+    const panels = this.scope.querySelectorAll(this.panelSelector);
+    panels.forEach((panel) => {
+      const rawKey =
+        panel.getAttribute(this.relationAttribute) ??
+        panel.dataset.relation ??
+        '';
+      const key = String(rawKey).trim();
+      if (!key) return;
 
-      this._panelMap.set(relation, panel);
+      const list = this._panelMap.get(key) ?? [];
+      list.push(panel);
+      this._panelMap.set(key, list);
+    });
+
+    // Sincronizar último radio marcado si viene checked desde el servidor
+    this._lastChecked.clear();
+    this._radios.forEach((radio) => {
+      if (radio.checked) {
+        const group = radio.name || '__default__';
+        this._lastChecked.set(group, radio);
+      }
     });
 
     this.sync();
     return this;
   }
 
-  /**
-   * Sincroniza todos los grupos de radios.
-   * @returns {RadioPanelController}
-   */
   sync() {
-    const groups = new Set(
-      this._radios.map(r => r.name || '__default__')
-    );
-
-    groups.forEach(group => this._syncGroup(group));
-
+    const groups = new Set(this._radios.map((r) => r.name || '__default__'));
+    groups.forEach((group) => this._syncGroup(group));
     return this;
   }
 
-  /**
-   * Maneja toggle manual de radios (permitiendo deselección).
-   *
-   * @param {MouseEvent} event
-   * @private
-   */
-  _handleClick(event) {
-    const radio = event.currentTarget;
-    const group = radio.name || '__default__';
+  _handleClick = (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
 
+    const radio = target.closest(this.radioSelector);
+    if (!radio || !this.scope.contains(radio)) return;
+
+    const group = radio.name || '__default__';
     const last = this._lastChecked.get(group);
 
     // Si vuelve a hacer click en el mismo → deseleccionar
@@ -158,49 +111,50 @@ export class RadioPanelController {
       radio.checked = false;
       this._lastChecked.delete(group);
     } else {
+      this._radios
+        .filter((r) => (r.name || '__default__') === group)
+        .forEach((r) => {
+          r.checked = r === radio;
+        });
       this._lastChecked.set(group, radio);
-      radio.checked = true;
     }
 
     this._syncGroup(group);
-  }
+  };
 
-  /**
-   * Sincroniza un grupo específico de radios con sus paneles.
-   *
-   * @param {string} groupName
-   * @private
-   */
   _syncGroup(groupName) {
     const radios = this._radios.filter(
-      r => (r.name || '__default__') === groupName
+      (r) => (r.name || '__default__') === groupName
     );
+    const selected = radios.find((r) => r.checked);
 
-    const selected = radios.find(r => r.checked);
+    // Recolectar todos los paneles asociados a este grupo de radios
+    const allPanelsInGroup = [];
+    radios.forEach((radio) => {
+      const key = String(radio.dataset.relation ?? '').trim();
+      const panels = this._panelMap.get(key) ?? [];
+      allPanelsInGroup.push(...panels);
+    });
 
-    // 🟢 Caso: ninguno seleccionado → mostrar todo
+    // Caso 1: ninguno seleccionado → mostrar todos los paneles del grupo
     if (!selected) {
-      radios.forEach(radio => {
-        const panel = this._panelMap.get(radio.dataset.relation);
-        if (panel) this._show(panel);
-      });
+      allPanelsInGroup.forEach((panel) => this._show(panel));
       return;
     }
 
-    // 🔴 Caso: uno seleccionado → mostrar solo ese
-    radios.forEach(radio => {
-      const panel = this._panelMap.get(radio.dataset.relation);
-      if (!panel) return;
+    // Caso 2: uno seleccionado → mostrar solo los de su relation y ocultar los demás
+    const selectedKey = String(selected.dataset.relation ?? '').trim();
+    const allowedPanels = new Set(this._panelMap.get(selectedKey) ?? []);
 
-      radio === selected ? this._show(panel) : this._hide(panel);
+    allPanelsInGroup.forEach((panel) => {
+      if (allowedPanels.has(panel)) {
+        this._show(panel);
+      } else {
+        this._hide(panel);
+      }
     });
   }
 
-  /**
-   * Muestra un panel.
-   * @param {HTMLElement} panel
-   * @private
-   */
   _show(panel) {
     if (this.useHidden) {
       panel.hidden = false;
@@ -209,11 +163,6 @@ export class RadioPanelController {
     }
   }
 
-  /**
-   * Oculta un panel.
-   * @param {HTMLElement} panel
-   * @private
-   */
   _hide(panel) {
     if (this.useHidden) {
       panel.hidden = true;
@@ -222,15 +171,9 @@ export class RadioPanelController {
     }
   }
 
-  /**
-   * Limpia eventos y referencias internas.
-   * @returns {void}
-   */
   destroy() {
-    this._radios.forEach(radio => {
-      radio.removeEventListener('click', this._handleClick);
-    });
-
+    this._abortController?.abort();
+    this._abortController = null;
     this._radios = [];
     this._panelMap.clear();
     this._lastChecked.clear();

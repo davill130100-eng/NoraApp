@@ -1,26 +1,29 @@
 {% extends "base.html" %}
 {% block title %}Editar Pedido{% endblock %}
 {% block content %}
-    <main id="page" data-page="Pedidos" data-key_create="enable">
-        <section class="card text-bg-secondary mb-3">
-            <header class="card-header d-flex justify-content-between">
+    <section class="h-100 p-3" id="page" data-page="Pedidos" data-key_create="enable">
+
+        <div class="card text-bg-secondary mb-3 h-100">
+
+            <div class="card-header d-flex justify-content-between">
                 <h3>Editar Pedido</h3>
                 <a class="btn btn-warning d-flex align-items-center" href="{% url 'index' %}">
                     <i class="bi bi-arrow-90deg-left me-2"></i> Volver
                 </a>
-            </header>
-            <footer class="card-body row">
+            </div>
+
+            <div class="card-body row">
                 <!--Estructura del Pedido -->
-                <section class="card text-bg-tertiary border-dark col-lg-8 p-0">
+                <div class="card text-bg-tertiary border-dark col-lg-8 p-0">
                     <!--Visualizacion numero mesa y pedido-->
-                    <header class="card-header d-flex justify-content-between bg-dark">
+                    <div class="card-header d-flex justify-content-between bg-dark">
                         <h3 class="m-2">
                             <span class="badge text-bg-secondary text-wrap">Mesa {{ pedido.mesa.numero_mesa }}</span>
                         </h3>
                         <h3 class="m-2">
                             <span class="badge bg-navbar text-wrap">Pedido # {{ pedido.numero_pedido }}</span>
                         </h3>
-                    </header>
+                    </div>
                     <!--Tabla productos asignados al pedido-->
                     <div class="card-body pt-0 ps-4 pe-4 pb-0">
                         <table id="tabla-productos" class="table table-secondary table-sm border border-secondary table-hover">
@@ -67,7 +70,7 @@
                         </div>
                     </div>
                     <!--Formulario oculto: recepcion de productos y botones medio de pago-->
-                    <footer class="card-footer bg-dark">
+                    <div class="card-footer bg-dark">
                         <form class="d-flex justify-content-between" action="{% url 'editar_pedido' pedido.numero_pedido %}" method="post">
                             {% csrf_token %}
                             <input class="valor" type="hidden" id="mesa" name="mesa" value="{{ mesa_seleccionada }}">
@@ -95,17 +98,17 @@
                                 </button>
                             </fieldset>
                         </form>
-                    </footer>
-                </section>
+                    </div>
+                </div>
                 <!-- Seleccion de Grupos -->
                 <div class="d-flex justify-content-lg-end col-lg-4 p-0 mt-2" style="height: 520px;">
-                    <section class="card bg-tertiary border border-dark col-lg-11 col-md-12 col-12">
-                        <header class="card-header text-center bg-dark">
+                    <div class="card bg-tertiary border border-dark col-lg-11 col-md-12 col-12">
+                        <div class="card-header text-center bg-dark">
                             <h3 class="m-2">
                                 <span class="badge text-bg-danger text-wrap">Grupos de productos</span>
                             </h3>
-                        </header>
-                        <footer class="card-body"style="overflow-y: auto;">
+                        </div>
+                        <div class="card-body"style="overflow-y: auto;">
                             <div class="row row-cols-3">
                                 {% for grupo in grupos %}
                                     <div class="col d-flex justify-content-center mb-4">
@@ -120,8 +123,8 @@
                                     </div>
                                 {% endfor %}
                             </div>
-                        </footer>
-                    </section>
+                        </div>
+                    </div>
                 </div>
                 <!-- Selección de Productos -->
                 {% for grupo in grupos %}
@@ -161,9 +164,11 @@
                         </div>
                     </div>
                 {% endfor %}
-            </footer>
-        </section>
-    </main>
+            </div>
+
+        </div>
+
+    </section>
 
     <script>
         document.addEventListener('DOMContentLoaded', function () {

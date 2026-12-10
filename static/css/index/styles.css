@@ -32,7 +32,12 @@
     }
 }
 
-@media (max-width: 575.98px){
+@media (max-width: 478.9px){
+
+    .index-container {
+        padding-bottom: 12px;
+    }
+
     .label-chart{
         width: 25% !important;
     }
