@@ -269,6 +269,10 @@ textarea {
         color: var(--success) !important;
 }
 
+.text-dark-ligth{
+        color: var(--dark-ligth) !important;
+}
+
 .text-3d {
         text-shadow:
     -1px 1px 2px rgba(0, 0, 0, 0.89);
@@ -348,6 +352,10 @@ textarea {
 }
 
 /* *===LAYOUT===*/
+.w-4{
+        width: 4%;
+}
+
 .w-5{
         width: 5%;
 }
@@ -362,6 +370,14 @@ textarea {
 
 .w-20{
         width: 20%;
+}
+
+.w-25{
+        width: 25%;
+}
+
+.w-30{
+        width: 30%;
 }
 
 .w-35{
@@ -382,6 +398,14 @@ textarea {
 
 .w-60{
         width: 60%;
+}
+
+.w-70{
+        width: 70%;
+}
+
+.h-40{
+        height: 40%;
 }
 
 .container-general {
@@ -604,9 +628,8 @@ textarea {
 @media (max-width: 479.9px) {
 
         /* *===SEO TAGS===*/
-        body {
-                max-width: 479.9px;
-                overflow:auto;
+        body{
+                width: 479.9px !important;
         }
 
         header {
@@ -614,13 +637,15 @@ textarea {
         }
 
         main {
+                min-width: 445.9px !important;
                 top: 0;
                 left: 0;
                 right: 0;
                 bottom: 80px;
                 height: auto; /* Anula height: 100vh para que top + bottom manden */
-                max-height: calc(100dvh - 80px); /* Alternativa segura en móviles con barra del navegador */
-                overflow-y: auto; /* Permite scroll interno en main sin tapar el aside */
+                max-height: calc(100dvh - 80px);
+                overflow-y: auto; 
+                overflow-x: hidden;
                 z-index: 1; /* Evita tapar el aside/nav que usan z-index: 999 */
         }
 

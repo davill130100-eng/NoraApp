@@ -1,5 +1,5 @@
 import { SmoothWheelScroll } from "../UI/utils/SmoothWheelScroll.js";
-import { ProductFilter } from "../UI/utils/ProductFilter .js";
+import { ProductFilter } from "../UI/utils/ProductFilter.js";
 import { RadioPanelController } from '../UI/utils/RadioPanelController.js';
 import { GestorComanda } from "../UI/utils/ComandaManager.js";
 import { ChangeCalculator } from "../UI/utils/ChangeCalculator.js";
@@ -18,6 +18,18 @@ const CONFIG_TOGGLE_GROUPS_PRODUCTS = {
   useHidden: true,
 };
 
+function leerItemsIniciales() {
+  const scriptEl = document.getElementById("pedido-inicial-data");
+  if (!scriptEl) return [];
+
+  try {
+    const parsed = JSON.parse(scriptEl.textContent || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (error) {
+    console.error("[editar_main] Error al parsear #pedido-inicial-data:", error);
+    return [];
+  }
+}
 
 //=========================
 // APLICACION
@@ -35,12 +47,12 @@ try {
     new SmoothWheelScroll('#panelProductos', {
         speed: 1.5,
         easing: 0.08
-    }).init(); 
+    }).init();
 
     new SmoothWheelScroll('#tablaContainer', {
         speed: 2.5,
         easing: 0.08
-    }).init(); 
+    }).init();
 
     // Buscador de productos
     new ProductFilter(
@@ -52,7 +64,7 @@ try {
     new RadioPanelController(CONFIG_TOGGLE_GROUPS_PRODUCTS).init();
     
     // Maquetacion visual y textual de comanda de producto
-    new GestorComanda({
+    const gestorComanda = new GestorComanda({
         tablaSelector: '#tabla-comanda',
         cardSelector: CARD_PRODUCT_EL_SELECTOR,
         btnAgregarSelector: '.producto-add-btn',
@@ -62,6 +74,8 @@ try {
         medioPagoSelector: 'input[name="medio_pago"]',
         campoDatosName: 'datos-pedido',
     });
+
+    gestorComanda.cargarItemsIniciales(leerItemsIniciales());
 
     // Escuchar errores de validación y mostrar alertas en UI
     document.getElementById('form-productos')?.addEventListener('comanda:error', (e) => {

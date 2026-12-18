@@ -234,6 +234,44 @@ export class GestorComanda {
     this.#sincronizarTodo();
   }
 
+/**
+   * Carga un listado inicial de productos (por ejemplo, al editar un pedido existente)
+   * y sincroniza la tabla, el total y el campo oculto de datos.
+   * @param {Array<{ id: string|number, nombre: string, precio: number|string, cantidad: number|string }>} items
+   */
+  cargarItemsIniciales(items = []) {
+    this.items.clear();
+
+    if (!Array.isArray(items)) {
+      this.#sincronizarTodo();
+      return;
+    }
+
+    for (const rawItem of items) {
+      if (!rawItem || typeof rawItem !== 'object') continue;
+
+      const id = String(rawItem.id ?? '').trim();
+      const nombre = String(rawItem.nombre ?? '').trim();
+      const precio = Number.parseFloat(String(rawItem.precio ?? '').replace(',', '.'));
+      const cantidad = Number.parseInt(String(rawItem.cantidad ?? '0'), 10);
+
+      if (!id || !nombre || !Number.isFinite(precio) || precio < 0 || !Number.isInteger(cantidad) || cantidad < 1) {
+        continue;
+      }
+
+      const existente = this.items.get(id);
+      if (existente) {
+        existente.cantidad += cantidad;
+        existente.nombre = nombre;
+        existente.precio = precio;
+      } else {
+        this.items.set(id, { id, nombre, precio, cantidad });
+      }
+    }
+
+    this.#sincronizarTodo();
+  }
+
   establecerEstadoCuenta(estado) {
     this.estadoCuenta = this.#normalizarValorPrimitivo(estado);
     this.#actualizarCampoFormulario();

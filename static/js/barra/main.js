@@ -11,7 +11,7 @@ const MAX_INTENTOS = 3;
 const INACTIVIDAD_MAXIMA = 10000;
 const DEBUG = true;
 
-const NUMBER_FORMATTER_SELECTOR = "#format-number";
+const NUMBER_FORMATTER_SELECTOR = ".format-number";
 
 // ===============================
 // APLICACION
@@ -25,7 +25,9 @@ try{
         debug: DEBUG
     });
     mesas.iniciar();
+
     new NumberFormatter(NUMBER_FORMATTER_SELECTOR);
+
 } catch (error) {
     console.error(error);
 }

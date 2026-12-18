@@ -1,32 +1,37 @@
 from django.db import models
 from django.contrib.auth.models import User
 from decimal import Decimal
+from django.utils import timezone
 
 # ** ======================
 # ** BASES
 # ** ======================
 class Base(models.Model):
     base_dia = models.IntegerField()
-    base_observacion = models.CharField(max_length=100, null=True)
+    base_observacion = models.CharField(max_length=100, null=True, blank=True)
     usuario = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
-        return self.base_dia, self.base_observacion, self.usuario.username
+        usuario_str = self.usuario.username if self.usuario else "Sin usuario"
+        return f"{self.base_dia} - {self.base_observacion or ''} ({usuario_str})"
 
 # ** ======================
 # ** RETIROS DE CAJA
 # ** ======================
 class Retiro(models.Model):
     retiro_monto = models.IntegerField()
-    retiro_observacion = models.CharField(max_length=100, null=True)
+    retiro_observacion = models.CharField(max_length=100, null=True, blank=True)
     usuario = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
-        return self.retiro_monto, self.retiro_observacion, self.usuario.username
+        usuario_str = self.usuario.username if self.usuario else "Sin usuario"
+        obs_str = self.retiro_observacion or "Sin observación"
+        monto_str = f"${self.retiro_monto:,}".replace(",", ".")
+        return f"#{self.id or 'nuevo'} | {monto_str} | {obs_str} ({usuario_str})"
 
 # ** ======================
 # ** GRUPOS
@@ -85,7 +90,7 @@ class Mesa(models.Model):
     pedido_asociado = models.IntegerField(null=True, blank=True)
     usuario = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
     creado_en = models.DateTimeField(auto_now_add=True)
-    actualizado_en = models.DateTimeField(auto_now=True, null=True, blank=True)
+    actualizado_en = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         return f"Mesa {self.numero_mesa} (Estado: {self.estado_mesa}, Pedido: {self.pedido_asociado})"
@@ -99,6 +104,7 @@ class Pedido(models.Model):
     productos = models.ManyToManyField('Producto', through='PedidoProducto', related_name='pedidos')
     total_pedido = models.IntegerField()
     estado_pedido = models.IntegerField(default=0)
+    activo = models.BooleanField(default=True)
     usuario = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(null=True, blank=True)
@@ -225,6 +231,7 @@ class ProductoInsumo(models.Model):
             )
         ]
 
+
 # ** ======================
 # ** CIERRES DE CAJA
 # ** ======================
@@ -234,13 +241,48 @@ class Cierre(models.Model):
     vEfectivo_cierre = models.IntegerField()
     vNequi_cierre = models.IntegerField()
     vDavip_cierre = models.IntegerField()
+    vTarjeta_cierre = models.IntegerField(default=0)
     vTotal_cierre = models.IntegerField()
     tCaja_cierre = models.IntegerField()
     us_caja = models.IntegerField()
-    obs_cierre = models.CharField(max_length=100, null=True)
+    obs_cierre = models.CharField(max_length=100, null=True, blank=True)
     usuario = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
-        return self.base_cierre, self.retiros_cierre, self.vEfectivo_cierre, self.vNequi_cierre, self.vDavip_cierre, self.vTotal_cierre, self.tCaja_cierre, self.us_caja, self.obs_cierre   
+        usuario_str = self.usuario.get_username() if self.usuario else "Sin usuario"
+        obs_str = (self.obs_cierre or "").strip() or "Sin observación"
+        caja_str = f"${self.us_caja:,}".replace(",", ".")
+        ventas_str = f"${self.vTotal_cierre:,}".replace(",", ".")
+        ref = self.pk if self.pk is not None else "nuevo"
+        return f"Cierre #{ref} | Caja: {caja_str} | Ventas: {ventas_str} | {usuario_str} | {obs_str}" 
+
+
+# ** ======================
+# ** CONFIGURACION POS
+# ** ======================
+
+class ConfiguracionPOS(models.Model):
+    imprimir_comandas = models.BooleanField(default=True)
+    imprimir_cuentas = models.BooleanField(default=True)
+    imprimir_retiros = models.BooleanField(default=True)
+    imprimir_cierres = models.BooleanField(default=True)
+    abrir_cajon_en_retiros = models.BooleanField(default=True)
+    abrir_cajon_en_cierres = models.BooleanField(default=True)
+    actualizado_en = models.DateTimeField(auto_now=True)
+    actualizado_por = models.ForeignKey(
+        "auth.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+
+    class Meta:
+        verbose_name = "Configuración POS"
+        verbose_name_plural = "Configuración POS"
+
+    @classmethod
+    def get_solo(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj

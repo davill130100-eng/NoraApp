@@ -1,7 +1,7 @@
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth import login as auth_login
 from django.contrib import messages
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
 from django.db.models import F, ExpressionWrapper, DecimalField
 from django.http import JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
@@ -13,14 +13,60 @@ from .decorators import base_today_required
 
 import json
 
-from .models import Producto, Grupo, Mesa, Pedido, PedidoProducto, Base, Retiro, Cierre, UnidadMedida, TipoInsumo, Insumo, MovimientoInsumo, ProductoInsumo
+from .forms import ConfiguracionPOSForm
+from .models import Producto, Grupo, Mesa, Pedido, PedidoProducto, Base, Retiro, Cierre, UnidadMedida, TipoInsumo, Insumo, MovimientoInsumo, ProductoInsumo, ConfiguracionPOS
 
 from .utils.login import auth_form
-from .utils.pedidos import pedidos_utils, sum_total_pedidos_utils, percent_by_status_pedido_utils, total_by_status_pedido_utils
+from .utils.pedidos import pedidos_utils
 from .utils.arqueos import get_total_sum
-from .utils.dates import query_date_range, validate_base_today, get_date_range
-from .utils.validations import monto_observation_required
+
+from .utils.pos.adapters import pedido_to_ticket, retiro_to_ticket, cierre_to_ticket
+from .utils.pos.transport import print_ticket, print_ticket_with_status
+
+from .utils.dates import has_today_record, get_records_in_date_range, get_date_range
+from .utils.charts import calculate_daily_total, calculate_daily_typesales_percentages, calculate_daily_totals_by_typesales, get_top_selling_products_today, _calculate_stock_products
+from .utils.validations import is_user_or_staff
+
+from .utils.validation import monto_observation_required
 from .utils.normalice import decimal_normalizer
+
+#HELPERS
+def _emitir_y_notificar_ticket_pedido(
+    request,
+    pedido,
+    productos,
+    mesa,
+    *,
+    is_comanda: bool,
+    accion_ok: str,
+    accion_skip: str,
+    accion_error: str,
+    created_at=None,
+):
+    ticket = pedido_to_ticket(
+        pedido=pedido,
+        productos_a_crear=productos,
+        mesa=mesa,
+        responsible=request.user.get_username() if request.user.is_authenticated else "",
+        is_comanda=is_comanda,
+        created_at=created_at,
+    )
+    kind = "comanda" if is_comanda else "cuenta"
+    res = print_ticket_with_status(ticket, kind=kind)
+
+    ref = getattr(pedido, "numero_pedido", getattr(pedido, "pk", ""))
+    if res.printed:
+        messages.success(request, f"Pedido #{ref}: {accion_ok}.")
+    elif res.skipped:
+        messages.info(request, f"Pedido #{ref}: {accion_skip}.")
+    else:
+        messages.warning(request, f"Pedido #{ref}: {accion_error}.")
+
+    return res
+
+#CONSTANTES
+TODAY_NOW_LOCAL = timezone.localtime(timezone.now())
+MEDIOS_PAGO_COBRO = (2, 3, 4, 5)
 
 # ?? Finalizado
 # **=======================
@@ -40,7 +86,7 @@ def login(request):
                 user = form.get_user()
                 auth_login(request, user)
 
-                if validate_base_today.verify(Base):
+                if has_today_record(Base):
 
                     messages.success(
                         request,
@@ -72,7 +118,7 @@ def login(request):
         {'form': form}
     )
 
-# !! Pendiente: Desarrollar funcionalidades para informe: - 3 Productos mas vendidos en el mes, - 3 Insumos proximos a agotarse, - dia de la semana con menor venta en el mes
+# ?? Finalizado
 # **=======================
 # **PRINCIPAL
 # **=======================
@@ -83,13 +129,25 @@ def index(request):
 
         if request.method == 'GET':
 
-            total_venta_del_dia = sum_total_pedidos_utils.calculate(
+            total_venta_del_dia = calculate_daily_total(
                 Pedido, 
                 "creado_en", 
                 "total_pedido"
             )
 
-            porcentajes_medio_pago = percent_by_status_pedido_utils.calculate(
+            total_retiros_del_dia = calculate_daily_total(
+                Retiro,
+                "creado_en",
+                "retiro_monto"
+            )
+
+            total_base_hoy = calculate_daily_total(
+                Base,
+                "creado_en",
+                "base_dia"
+            )
+
+            porcentajes_por_medio_pago = calculate_daily_typesales_percentages(
                 Pedido,
                 "creado_en",
                 "total_pedido",
@@ -97,18 +155,44 @@ def index(request):
                 [2, 3, 4, 5]
             )
 
-            totales_por_estado = total_by_status_pedido_utils.calculate(
+            totales_por_estado = calculate_daily_totals_by_typesales(
                 Pedido,
                 "creado_en",
                 "total_pedido",
                 "estado_pedido",
                 [2, 3, 4, 5]
             )
+
+            top_tres_prods_mas_vendidos = get_top_selling_products_today(
+                pedido_producto_model=PedidoProducto
+            )
+
+            stock_productos = _calculate_stock_products(
+                producto_model=Producto,
+                producto_insumo_model=ProductoInsumo,
+                campo_stock_insumo="stock",
+            )
+
+            top_proximos_agotarse = [
+                item for item in stock_productos
+                if 0 < item["unidades_disponibles"] <= 3
+            ][:3]
+
+            top_agotados = [
+                item for item in stock_productos
+                if item["unidades_disponibles"] <= 0
+            ][:3]
 
             context = {
+                'fecha_actual': TODAY_NOW_LOCAL,
                 'total_pedidos_hoy': total_venta_del_dia,
-                'porcentajes': porcentajes_medio_pago,
-                'totales': totales_por_estado
+                'total_base_hoy': total_base_hoy,
+                'total_retiros_del_dia': total_retiros_del_dia,
+                'porcentajes': porcentajes_por_medio_pago,
+                'totales': totales_por_estado,
+                'top_tres_prods_mas_vendidos': top_tres_prods_mas_vendidos,
+                'top_proximos_agotarse': top_proximos_agotarse,
+                'top_agotados': top_agotados
             }
     
     except Exception as e:
@@ -194,68 +278,57 @@ def gestionar_bases(request):
 
             if fecha_inicio and fecha_fin:
 
-                query_date_config = {
+                registros_de_bases = get_records_in_date_range({
                     'start': fecha_inicio,
                     'end': fecha_fin,
                     'data': Base.objects.all()
-                }
-
-                bases = query_date_range.calc(query_date_config)
+                })
 
             else:
                 
-                bases = Base.objects.all().order_by('-creado_en')[:100]
+                registros_de_bases = Base.objects.all().order_by('-creado_en')[:100]
 
     except Exception as e:
 
         return render(request, 'errores/error_general.html', {'error_message': str(e)})
 
-    return render (request,'bases/gestionar_bases.html', {'bases': bases})
+    return render (request,'bases/gestionar_bases.html', {'bases': registros_de_bases})
     
 @login_required
 def agregar_base(request):
     try:
+        existe_base = has_today_record(Base)
 
-        base_exists = validate_base_today.verify(Base)
-
-        if request.method == 'POST':  
-
+        if request.method == 'POST':
             monto = request.POST.get('base_dia')
             observacion = request.POST.get('base_observacion')
 
-            if base_exists:
-
+            if has_today_record(Base):
                 messages.warning(request, 'Ya existe una base para el dia hoy')
                 return redirect('index')
-            
-            else:
-                try:
 
-                    if monto_observation_required.verify(
-                        monto, observacion, False, True
-                    ):
-                   
-                        base = Base(
-                            base_dia=monto,
-                            base_observacion=observacion,
-                            usuario=request.user
-                        )
+            try:
+                if monto_observation_required.verify(
+                    monto, observacion, False, True
+                ):
+                    base = Base(
+                        base_dia=monto,
+                        base_observacion=observacion,
+                        usuario=request.user,
+                    )
+                    base.save()
 
-                        base.save()
+                    messages.success(request, f'Bienvenido {request.user}')
+                    return redirect('index')
 
-                        messages.success(request, f'Bienvenido {request.user}')
+            except (ValueError, TypeError) as e:
+                messages.error(request, f'Error: {str(e)}')
+                return redirect('agregar_base')
 
-                        return redirect('index')
-                
-                except (ValueError, TypeError) as e:
-                    messages.error(request, f'Error: {str(e)}')
-                    return redirect('agregar_base')
-    
     except Exception as e:
-
         return render(request, 'errores/error_general.html', {'error_message': str(e)})
-    
-    return render(request, 'bases/agregar_base.html', {'existe_base': base_exists})
+
+    return render(request, 'bases/agregar_base.html', {'existe_base': existe_base})
 
 @login_required
 @base_today_required
@@ -264,39 +337,33 @@ def editar_base(request, base_id):
         base = get_object_or_404(Base, id=base_id)
 
         if request.method == 'POST':
-
             monto = request.POST.get('base_dia')
             observacion = request.POST.get('base_observacion')
 
-            try: 
-
+            try:
                 if monto_observation_required.verify(
                     monto, observacion
                 ):
-                
                     base.base_dia = monto
                     base.base_observacion = observacion
                     base.usuario = request.user
-                    base.actualizado_en = timezone.now()
-                
+                    base.actualizado_en = TODAY_NOW_LOCAL
+
                     base.save()
 
                     messages.success(request, f'Base actualizada en ${monto}')
+                    return redirect('gestionar_bases')
 
-                return redirect('gestionar_bases') 
-            
             except (ValueError, TypeError) as e:
-
                 messages.error(request, f'Error: {str(e)}')
                 return redirect('editar_base', base_id=base_id)
-    
-    except Exception as e:
 
+    except Exception as e:
         return render(request, 'errores/error_general.html', {'error_message': str(e)})
-    
+
     return render(request, 'bases/editar_base.html', {'base': base})
 
-# !!contemplar retiros por medios de pago
+# !!contemplar busqueda de retiros por id (ref)
 # **=======================
 # **RETIROS DE CAJA
 # **=======================
@@ -318,7 +385,7 @@ def gestionar_retiros(request):
                     'data': Retiro.objects.all()
                 }
 
-                retiros = query_date_range.calc(query_date_config)
+                retiros = get_records_in_date_range(query_date_config)
 
             else:
                 retiros = Retiro.objects.all().order_by('-creado_en')[:100]
@@ -340,37 +407,54 @@ def gestionar_retiros(request):
 @base_today_required
 def agregar_retiro(request):
     try:
-        if request.method == 'POST':
-
-            monto = request.POST.get('retiro_monto')
-            observacion = request.POST.get('retiro_observacion')
+        if request.method == "POST":
+            monto_raw = request.POST.get("retiro_monto")
+            observacion = (request.POST.get("retiro_observacion") or "").strip()
 
             try:
-
-                if monto_observation_required.verify(monto, observacion, True):
+                if monto_observation_required.verify(monto_raw, observacion, True):
+                    monto = int(monto_raw)
 
                     retiro = Retiro(
                         retiro_monto=monto,
                         retiro_observacion=observacion,
-                        usuario=request.user
+                        usuario=request.user,
                     )
-
                     retiro.save()
 
-                    messages.success(request, f'Retiro "{observacion}" guardado.')
+                    ticket = retiro_to_ticket(
+                        retiro=retiro,
+                        usuario=request.user,
+                        open_drawer=True,
+                    )
+                    resultado = print_ticket_with_status(ticket, kind="retiro")
 
-                    return redirect('gestionar_retiros')
-            
+                    if resultado.printed:
+                        messages.success(
+                            request,
+                            f'Retiro "{observacion}" guardado.',
+                        )
+                    elif resultado.skipped:
+                        messages.info(
+                            request,
+                            f'Retiro #{retiro.id} guardado (impresión de retiros desactivada).',
+                        )
+                    else:
+                        messages.warning(
+                            request,
+                            f'Retiro #{retiro.id} guardado, pero no se pudo imprimir.',
+                        )
+
+                    return redirect("gestionar_retiros")
+
             except (ValueError, TypeError) as e:
-
-                messages.error(request, f'Error: {str(e)}')
-                return redirect('agregar_retiro')
+                messages.error(request, f"Error: {str(e)}")
+                return redirect("agregar_retiro")
 
     except Exception as e:
+        return render(request, "errores/error_general.html", {"error_message": str(e)})
 
-        return render(request, 'errores/error_general.html', {'error_message': str(e)})
-    
-    return render(request, 'retiros/agregar_retiro.html')
+    return render(request, "retiros/agregar_retiro.html")
 
 @login_required
 @base_today_required
@@ -385,17 +469,36 @@ def editar_retiro(request, retiro_id):
 
             try:
                 if monto_observation_required.verify(monto, observacion, True):
-                
-                    now = timezone.now()
                     
-                    retiro.retiro_monto = monto
+                    retiro.retiro_monto = int(monto)
                     retiro.retiro_observacion = observacion
                     retiro.usuario = request.user
-                    retiro.actualizado_en = now
-
+                    retiro.actualizado_en = TODAY_NOW_LOCAL
                     retiro.save()
 
-                    messages.success(request, f'Retiro "{observacion}" actualizado.')
+                    ticket = retiro_to_ticket(
+                        retiro=retiro,
+                        usuario=request.user,
+                        open_drawer=True,
+                        title="RETIRO DE CAJA (editado)",
+                    )
+                    resultado = print_ticket_with_status(ticket, kind="retiro")
+                    
+                    if resultado.printed:
+                        messages.success(
+                            request,
+                            f'Retiro "{observacion}" guardado.',
+                        )
+                    elif resultado.skipped:
+                        messages.info(
+                            request,
+                            f'Retiro #{retiro.id} guardado (impresión de retiros desactivada).',
+                        )
+                    else:
+                        messages.warning(
+                            request,
+                            f'Retiro #{retiro.id} guardado, pero no se pudo imprimir.',
+                        )
 
                     return redirect('gestionar_retiros')
             
@@ -426,7 +529,6 @@ def eliminar_retiro(request, retiro_id):
 
     return redirect('gestionar_retiros')
 
-# !! Implementacion de tarjeta
 # **=======================
 # **ARQUEO DE CAJA
 # **=======================
@@ -435,7 +537,7 @@ def eliminar_retiro(request, retiro_id):
 def arqueo_caja(request):
     try:
 
-        fecha_inicio, fecha_fin = get_date_range.get(
+        fecha_inicio, fecha_fin = get_date_range(
             request.GET.get("fecha_inicio"),
             request.GET.get("fecha_fin"),
         )
@@ -515,7 +617,7 @@ def arqueo_caja(request):
         'fecha_fin': fecha_fin.date(),
     })
 
-# !! Implementacion de tarjeta
+# !! Contemplar filtrado de registros por id (ref)
 # **=======================
 # **CIERRES DE CAJA
 # **=======================
@@ -537,7 +639,7 @@ def gestionar_cierres(request):
                     'data': Cierre.objects.all()
                 }
 
-                cierres = query_date_range.calc(query_date_config)
+                cierres = get_records_in_date_range(query_date_config)
             else:
 
                 cierres = Cierre.objects.all().order_by('-creado_en')[:100]
@@ -554,113 +656,114 @@ def gestionar_cierres(request):
 @base_today_required
 def agregar_cierre(request):
     try:
-
-        today = localtime(now()).date()  
+        today = localtime(now()).date()
         actual_date = today.strftime("%Y-%m-%d")
-        
+
         fecha_inicio = make_aware(datetime.strptime(actual_date, "%Y-%m-%d"))
         fecha_fin = make_aware(datetime.strptime(actual_date, "%Y-%m-%d")).replace(
             hour=23, minute=59, second=59, microsecond=999999
         )
-        
-        #Sumatoria de valores por fecha asignada 
-        total_base = get_total_sum.calc(
+
+        # Sumatoria de valores por fecha asignada
+        total_base = int(get_total_sum.calc(
             modelo=Base,
             campo_total="base_dia",
             fecha_inicio=fecha_inicio,
             fecha_fin=fecha_fin,
-        )
+        ) or 0)
 
-        total_retiros = get_total_sum.calc(
+        total_retiros = int(get_total_sum.calc(
             modelo=Retiro,
             campo_total="retiro_monto",
             fecha_inicio=fecha_inicio,
             fecha_fin=fecha_fin,
-        )
+        ) or 0)
 
-        total_efectivo = get_total_sum.calc(
+        total_efectivo = int(get_total_sum.calc(
             modelo=Pedido,
             campo_total="total_pedido",
             fecha_inicio=fecha_inicio,
             fecha_fin=fecha_fin,
             campo_estado="estado_pedido",
             valor_estado=2,
-        )
+        ) or 0)
 
-        total_nequi = get_total_sum.calc(
+        total_nequi = int(get_total_sum.calc(
             modelo=Pedido,
             campo_total="total_pedido",
             fecha_inicio=fecha_inicio,
             fecha_fin=fecha_fin,
             campo_estado="estado_pedido",
             valor_estado=3,
-        )
+        ) or 0)
 
-        total_davip = get_total_sum.calc(
+        total_davip = int(get_total_sum.calc(
             modelo=Pedido,
             campo_total="total_pedido",
             fecha_inicio=fecha_inicio,
             fecha_fin=fecha_fin,
             campo_estado="estado_pedido",
             valor_estado=4,
-        )
+        ) or 0)
 
-         # TODO: IMPLEMENTAR LA TOTALIZACION POR MEDIO DE PAGO: TARJETA
-       
-        # total_tarjeta = get_total_sum.calc(
-        #     modelo=Pedido,
-        #     campo_total="total_pedido",
-        #     fecha_inicio=fecha_inicio,
-        #     fecha_fin=fecha_fin,
-        #     campo_estado="estado_pedido",
-        #     valor_estado=5,
-        # )
+        total_tarjeta = int(get_total_sum.calc(
+            modelo=Pedido,
+            campo_total="total_pedido",
+            fecha_inicio=fecha_inicio,
+            fecha_fin=fecha_fin,
+            campo_estado="estado_pedido",
+            valor_estado=5,
+        ) or 0)
 
-        total_ventas = total_efectivo + total_nequi + total_davip 
-
+        total_ventas = total_efectivo + total_nequi + total_davip + total_tarjeta
         total_caja = (total_base + total_efectivo) - total_retiros
 
         if request.method == 'POST':
+            us_caja_raw = request.POST.get('us_caja')
+            obs_cierre = (request.POST.get('obs_cierre') or "").strip()
 
-            us_caja = request.POST.get('us_caja')
-            obs_cierre = request.POST.get('obs_cierre')
-
-            if not us_caja or us_caja.strip() == "":
-
-                messages.warning(request, f'El valor del monto es requerido')
-
+            if not us_caja_raw or us_caja_raw.strip() == "":
+                messages.warning(request, 'El valor del monto es requerido')
                 return redirect('agregar_cierre')
-            
-            us_caja = int(us_caja)
+
+            us_caja = int(us_caja_raw)
 
             if us_caja < 0:
-
                 messages.warning(request, f'El valor del monto "{us_caja}" no es valido.')
-                
                 return redirect('agregar_cierre')
-            
+
             cierre = Cierre(
                 base_cierre=total_base,
                 retiros_cierre=total_retiros,
                 vEfectivo_cierre=total_efectivo,
                 vNequi_cierre=total_nequi,
                 vDavip_cierre=total_davip,
-                #'total_tarjeta': total_tarjeta,
+                vTarjeta_cierre=total_tarjeta,
                 vTotal_cierre=total_ventas,
                 tCaja_cierre=total_caja,
                 us_caja=us_caja,
                 obs_cierre=obs_cierre,
-                usuario = request.user
+                usuario=request.user,
             )
-
             cierre.save()
 
-            messages.success(request, f'El cierre fue grabado en ${us_caja}')
+            ticket = cierre_to_ticket(
+                cierre=cierre,
+                usuario=request.user,
+                open_drawer=True,
+            )
+            res = print_ticket_with_status(ticket, kind="cierre")
+
+            if res.printed:
+                messages.success(request, f"Cierre #{cierre.pk} guardado.")
+            elif res.skipped:
+                messages.info(request, f"Cierre #{cierre.pk} guardado (impresión desactivada).")
+            else:
+                messages.warning(request, f"Cierre #{cierre.pk} guardado, pero no se pudo imprimir.")
 
             return redirect('gestionar_cierres')
-            
-    except Exception as e:
 
+    except Exception as e:
         return render(request, 'errores/error_general.html', {'error_message': str(e)})
 
     return render(request, 'cierres/agregar_cierre.html', {
@@ -670,6 +773,7 @@ def agregar_cierre(request):
         'total_efectivo': total_efectivo,
         'total_nequi': total_nequi,
         'total_davip': total_davip,
+        'total_tarjeta': total_tarjeta,
         'total_caja': total_caja,
         'fecha_inicio': fecha_inicio.date(),
         'fecha_fin': fecha_fin.date(),
@@ -679,56 +783,62 @@ def agregar_cierre(request):
 @base_today_required
 def editar_cierre(request, cierre_id):
     try:
-
         cierre = get_object_or_404(Cierre, id=cierre_id)
 
-        if request.method == 'POST':
-            
-            us_caja = request.POST.get('us_caja')
-            obs_cierre = request.POST.get('obs_cierre')
+        if request.method == "POST":
+            us_caja_raw = (request.POST.get("us_caja") or "").strip()
 
-            if not us_caja or us_caja.strip() == "":
+            if not us_caja_raw:
+                messages.warning(request, "El valor del monto es requerido.")
+                return redirect("editar_cierre", cierre_id=cierre_id)
 
-                messages.warning(request, f'El valor del monto es requerido.')
+            try:
+                us_caja = int(us_caja_raw)
+            except (TypeError, ValueError):
+                messages.warning(request, "El valor del monto no es válido.")
+                return redirect("editar_cierre", cierre_id=cierre_id)
 
-                return redirect('editar_cierre', cierre_id=cierre_id)
+            if us_caja < 0:
+                messages.warning(request, f'El valor del monto "{us_caja}" no es válido.')
+                return redirect("editar_cierre", cierre_id=cierre_id)
 
-            us_caja = int(us_caja)
+            ahora_local = timezone.localtime(timezone.now())
 
-            if us_caja < 0 :
-
-                messages.warning(request, f'El valor del monto "{us_caja}" no es valido.')
-
-                return redirect('editar_cierre', cierre_id=cierre_id)
-
-            if us_caja == cierre.us_caja:
-
-                messages.warning(request, f'El valor del monto "{us_caja}" no puede ser el mismo.')
-                
-                return redirect('editar_cierre', cierre_id=cierre_id)
-
-            if not obs_cierre or obs_cierre.strip() == "":
-
-                messages.warning(request, f'La observacion es requerida.')
-                                    
-                return redirect('editar_cierre', cierre_id=cierre_id)
-            
             cierre.us_caja = us_caja
-            cierre.obs_cierre = obs_cierre
-            cierre.usuario = request.user
-            cierre.actualizado_en = timezone.now()
+            cierre.actualizado_en = ahora_local
+            if request.user.is_authenticated:
+                cierre.usuario = request.user
 
-            cierre.save()
+            cierre.save(update_fields=["us_caja", "actualizado_en", "usuario"])
 
-            messages.success(request, f'El cierre fue actualizado en ${us_caja}')
+            ticket = cierre_to_ticket(
+                cierre=cierre,
+                usuario=request.user,
+                open_drawer=False,
+                title="CIERRE DE CAJA (editado)",
+            )
+            res = print_ticket_with_status(ticket, kind="cierre")
             
-            return redirect('gestionar_cierres')
-                
+            if res.printed:
+                messages.success(request, f"Cierre #{cierre.pk} guardado.")
+            elif res.skipped:
+                messages.info(request, f"Cierre #{cierre.pk} guardado (impresión desactivada).")
+            else:
+                messages.warning(request, f"Cierre #{cierre.pk} guardado, pero no se pudo imprimir.")
+
+            return redirect("gestionar_cierres")
+
     except Exception as e:
+        return render(request, "errores/error_general.html", {"error_message": str(e)})
 
-        return render(request, 'errores/error_general.html', {'error_message': str(e)})
-
-    return render(request, 'cierres/editar_cierre.html', {'cierre': cierre})
+    return render(
+        request,
+        "cierres/editar_cierre.html",
+        {
+            "cierre": cierre,
+            "diferencia_actual": cierre.us_caja - cierre.tCaja_cierre,
+        },
+    )
 
 # ?? Finalizados
 # **=======================
@@ -1516,7 +1626,7 @@ def gestionar_movimientos(request):
                 "data": insumos
             }
 
-            insumos = query_date_range.calc(query_date_config)
+            insumos = get_records_in_date_range(query_date_config)
 
         if query:
             insumos = insumos.filter(nombre__icontains=query)
@@ -1524,7 +1634,7 @@ def gestionar_movimientos(request):
         # Valor total del stock según el precio de venta
         insumos = insumos.annotate(
             valor_total_stock=ExpressionWrapper(
-                F("stock") * F("precio_compra"),
+                F("stock") * F("precio_venta"),
                 output_field=DecimalField(
                     max_digits=20,
                     decimal_places=1
@@ -1532,7 +1642,7 @@ def gestionar_movimientos(request):
             )
         )
 
-        insumos = insumos.order_by("nombre")[:500]
+        insumos = insumos.order_by("nombre")[:200]
 
     except Exception as e:
         return render(
@@ -1648,7 +1758,7 @@ def ver_movimiento(request, movimiento_id):
                 'data': insumo.movimientos.all().order_by("-creado_en")
             }
 
-            movimientos = query_date_range.calc(query_date_config)
+            movimientos = get_records_in_date_range(query_date_config)
 
         else:
             
@@ -1695,13 +1805,20 @@ def gestionar_productos(request):
 
             productos = Producto.objects.all()
 
+            productos = Producto.objects.annotate(
+                costo_produccion=ExpressionWrapper(
+                    F("costo_adquisicion") + F("costo_mantenimiento"),
+                    output_field=DecimalField(max_digits=12, decimal_places=2),
+                )
+            )
+
             if query:
                 productos = productos.filter(nombre_producto__icontains=query)
                 
             if grupo_id:
                 productos = productos.filter(grupo_id=grupo_id)
 
-            productos.order_by('nombre_producto')[:100]
+            productos = productos.order_by('nombre_producto')[:100]
 
             grupos = Grupo.objects.all()
 
@@ -2172,9 +2289,7 @@ def eliminar_producto(request, producto_id):
         messages.error(request, f'Error: {e}')
     return redirect('gestionar_productos')
 
-
-
-#TODO: AQUI VAMOS
+# ?? Finalizados
 # **=======================
 # **PEDIDOS
 # **=======================
@@ -2182,8 +2297,24 @@ def eliminar_producto(request, producto_id):
 @base_today_required
 def gestionar_pedidos(request):
     try:
+        with connection.cursor() as cursor:
+            columnas_pedido = {
+                columna.name
+                for columna in connection.introspection.get_table_description(
+                    cursor, Pedido._meta.db_table
+                )
+            }
 
-        pedidos = Pedido.objects.all().order_by('-numero_pedido')
+        if "activo" in columnas_pedido:
+            pedidos = Pedido.objects.filter(activo=True).order_by('-numero_pedido')
+        else:
+            pedidos = Pedido.objects.defer("activo").order_by('-numero_pedido')
+            messages.warning(
+                request,
+                "La base de datos no tiene la columna 'activo'. Ejecute las "
+                "migraciones para habilitar la desactivación; se muestran todos "
+                "los pedidos temporalmente.",
+            )
         query = request.GET.get('q', '')
         fecha_inicio = request.GET.get('fecha_inicio')
         fecha_fin = request.GET.get('fecha_fin')
@@ -2210,10 +2341,9 @@ def gestionar_pedidos(request):
 def agregar_pedido(request, numero_mesa=None):
     try:
         if request.method == 'POST':
-
-            # ==================================
-            # VALIDACION GENERAL
-            # ==================================
+            # ?==================================
+            # ? VALIDACION GENERAL
+            # ?==================================
             raw_json = request.POST.get("datos-pedido", "").strip()
             if not raw_json:
                 messages.warning(request, "No se recibieron los datos de la comanda.")
@@ -2225,20 +2355,22 @@ def agregar_pedido(request, numero_mesa=None):
                 messages.warning(request, "El formato de los datos del pedido no es válido.")
                 return redirect(request.path)
 
-            # ==================================
-            # EXTRACCION Y VALIDACION DE DATOS
-            # ==================================
+            # ?==================================
+            # ? EXTRACCION Y VALIDACION DE DATOS
+            # ?==================================
             num_pedido = datos_pedido.get("numero_pedido")
             num_mesa_o_barra = datos_pedido.get("numero_mesa")
             es_barra = datos_pedido.get("es_barra")
             nuevos_productos = datos_pedido.get("productos") or []
             estado_cuenta = datos_pedido.get("estado_cuenta")  # COMANDAR = 1 / COBRAR = 0
-            medio_pago_id = datos_pedido.get("medio_pago")
+            num_medio_pago = datos_pedido.get("medio_pago")
 
+            # Si no se comanda al menos un producto
             if not isinstance(nuevos_productos, list) or len(nuevos_productos) < 1:
                 messages.warning(request, "Debes agregar al menos 1 producto al pedido para continuar.")
                 return redirect(request.path)
 
+            # Si el estado de la cuenta no esta en el rango permitido
             try:
                 estado_mesa_val = int(estado_cuenta)
             except (TypeError, ValueError):
@@ -2249,14 +2381,24 @@ def agregar_pedido(request, numero_mesa=None):
                 messages.error(request, "Estado de cuenta no soportado.")
                 return redirect(request.path)
 
-            estado_pedido_val = 0
-            if medio_pago_id not in (None, ""):
+            # Si el medio de pago no es un numero valido
+            estado_pedido_val = 1
+            if num_medio_pago not in (None, ""):
                 try:
-                    estado_pedido_val = int(medio_pago_id)
+                    estado_pedido_val = int(num_medio_pago)
                 except (TypeError, ValueError):
                     messages.error(request, "El medio de pago no es válido.")
                     return redirect(request.path)
 
+            # Cobro directo sin comandar: exige medio de pago entre 2 y 5 antes de tocar stock
+            if estado_mesa_val == 0 and estado_pedido_val not in MEDIOS_PAGO_COBRO:
+                messages.warning(
+                    request,
+                    "Para cobrar directamente debes seleccionar un medio de pago válido.",
+                )
+                return redirect(request.path)
+
+            # Si el pedido no existe o esta ocupado
             mesa = pedidos_utils.mesa_manager.get_instance(
                 model=Mesa,
                 mesa_id=num_mesa_o_barra,
@@ -2277,11 +2419,11 @@ def agregar_pedido(request, numero_mesa=None):
                 messages.error(request, es_num_pedido_ocupado["error"])
                 return redirect("barra")
 
-            pedido_conv = es_num_pedido_ocupado["numero_pedido"]
+            pedido_val = es_num_pedido_ocupado["numero_pedido"]
 
-            # ==================================
-            # CALCULO DE TOTAL Y PRODUCTOS
-            # ==================================
+            # ?==================================
+            # ? CALCULO DE TOTAL Y PRODUCTOS
+            # ?==================================
             productos_a_crear = []
             total_calculado = 0
 
@@ -2308,21 +2450,86 @@ def agregar_pedido(request, numero_mesa=None):
                 total_calculado += int(precio_unitario) * cantidad
                 productos_a_crear.append((producto, cantidad))
 
-            # ==================================
-            # CREAR PEDIDO Y ACTUALIZAR MESA
-            # ==================================
+            # ?==================================
+            # ? VALIDACION Y DESCUENTO DE INSUMOS
+            # ?==================================
+            requerimientos_insumo = {}
+
+            for producto, cantidad_prod in productos_a_crear:
+                receta = ProductoInsumo.objects.select_related("insumo").filter(producto=producto)
+
+                if not receta.exists():
+                    messages.error(
+                        request,
+                        f'No se puede registrar el pedido: el producto "{producto.nombre_producto}" no tiene insumos configurados.',
+                    )
+                    return redirect(request.path)
+
+                cantidad_prod_dec = Decimal(str(cantidad_prod))
+
+                for detalle in receta:
+                    cantidad_requerida = cantidad_prod_dec * detalle.cantidad
+                    insumo_id = detalle.insumo.pk
+
+                    if insumo_id not in requerimientos_insumo:
+                        requerimientos_insumo[insumo_id] = {
+                            "insumo_base": detalle.insumo,
+                            "requerido": Decimal("0.0"),
+                            "productos": set(),
+                        }
+
+                    requerimientos_insumo[insumo_id]["requerido"] += cantidad_requerida
+                    requerimientos_insumo[insumo_id]["productos"].add(producto.nombre_producto)
+
+            # ?==================================
+            # ? CREAR PEDIDO Y ACTUALIZAR MESA
+            # ?==================================
             try:
                 with transaction.atomic():
+                    insumos_bloqueados = {
+                        insumo.pk: insumo
+                        for insumo in Insumo.objects.select_for_update().filter(pk__in=requerimientos_insumo.keys())
+                    }
+
+                    insumos_sin_stock = []
+
+                    for insumo_id, info in requerimientos_insumo.items():
+                        insumo = insumos_bloqueados.get(insumo_id)
+                        cantidad_requerida = info["requerido"]
+
+                        if not insumo or cantidad_requerida > insumo.stock:
+                            stock_disponible = insumo.stock if insumo else Decimal("0.0")
+                            nombre_insumo = insumo.nombre if insumo else info["insumo_base"].nombre
+                            productos_afectados = ", ".join(sorted(info["productos"]))
+                            insumos_sin_stock.append(
+                                f'"{nombre_insumo}" (requerido: {cantidad_requerida}, disponible: {stock_disponible}, producto: {productos_afectados})'
+                            )
+
+                    if insumos_sin_stock:
+                        messages.error(
+                            request,
+                            "No se puede registrar el pedido por falta de stock en el insumo: "
+                            + "; ".join(insumos_sin_stock),
+                        )
+                        return redirect(request.path)
+
+                    TODAY_NOW_LOCAL = timezone.now()
+                    for insumo_id, info in requerimientos_insumo.items():
+                        insumo = insumos_bloqueados[insumo_id]
+                        insumo.stock -= info["requerido"]
+                        insumo.actualizado_en = TODAY_NOW_LOCAL
+                        insumo.save(update_fields=["stock", "actualizado_en"])
+
                     datos_pedido_crear = {
                         "mesa": mesa,
                         "total_pedido": total_calculado,
                         "estado_pedido": estado_pedido_val if estado_mesa_val == 0 else 1,
                         "usuario": request.user if request.user.is_authenticated else None,
-                        "actualizado_en": timezone.now(),
+                        "actualizado_en": TODAY_NOW_LOCAL,
                     }
 
-                    if pedido_conv and not Pedido.objects.filter(pk=pedido_conv).exists():
-                        datos_pedido_crear["numero_pedido"] = pedido_conv
+                    if pedido_val and not Pedido.objects.filter(pk=pedido_val).exists():
+                        datos_pedido_crear["numero_pedido"] = pedido_val
 
                     pedido = Pedido.objects.create(**datos_pedido_crear)
 
@@ -2343,25 +2550,44 @@ def agregar_pedido(request, numero_mesa=None):
                 messages.error(request, str(exc))
                 return redirect(request.path)
 
-            # ==================================
-            # MENSAJES Y REDIRECCION
-            # ==================================
-            if estado_mesa_val == 1:
-                messages.success(request, f"Pedido #{pedido.numero_pedido} comandado con exito")
-                return redirect(request.path)
+            # ?==================================
+            # ? IMPRESION POS Y REDIRECCION
+            # ?==================================
+            es_comanda = estado_mesa_val == 1
 
-            messages.success(
+            if es_comanda:
+                _emitir_y_notificar_ticket_pedido(
+                    request,
+                    pedido=pedido,
+                    productos=productos_a_crear,
+                    mesa=mesa,
+                    is_comanda=True,
+                    accion_ok="comandado e impreso",
+                    accion_skip="comandado (impresión de comandas desactivada)",
+                    accion_error="comandado, pero no se pudo imprimir",
+                    created_at=TODAY_NOW_LOCAL,
+                )
+                return redirect("editar_pedido", numero_pedido=pedido.numero_pedido)
+
+            _emitir_y_notificar_ticket_pedido(
                 request,
-                f"Pedido #{pedido.numero_pedido} Finalizado con medio pago {medio_pago_id}",
+                pedido=pedido,
+                productos=productos_a_crear,
+                mesa=mesa,
+                is_comanda=False,
+                accion_ok="cobrado y cuenta impresa",
+                accion_skip="cobrado (impresión de cuentas desactivada)",
+                accion_error="cobrado, pero no se pudo imprimir la cuenta",
+                created_at=TODAY_NOW_LOCAL,
             )
             return redirect("barra")
-
-            #TODO: GESTIONAR INVENTARIO POR PRODUCTOS COMAANDADOS O FINALIZADOS, CONTEMPLAR SI SE REMEUVEN O AÑADEN NUEVOS
 
     except Exception as e:
         return render(request, 'errores/error_general.html', {'error_message': str(e)})
 
-    # Cargar datos para la plantilla
+    # ?=========================================
+    # ? CARGAR DATOS PARA PLANTILLA
+    # ?=========================================
     grupos = Grupo.objects.all().order_by('nombre_grupo')
     productos = Producto.objects.all().order_by('nombre_producto')
     ultimo_pedido = Pedido.objects.order_by('numero_pedido').last()
@@ -2410,88 +2636,357 @@ def ver_pedido(request, numero_pedido):
 @login_required
 @base_today_required
 def editar_pedido(request, numero_pedido):
-    pedido = get_object_or_404(Pedido, numero_pedido=numero_pedido)
+    pedido = get_object_or_404(
+        Pedido.objects.select_related("mesa", "usuario"),
+        numero_pedido=numero_pedido,
+    )
+
     try:
-        if request.method == 'POST':
-            nuevos_productos = request.POST.get('productos')
-            mesa_pedido = request.POST.get('mesa')
-            estado = request.POST.get('estado')
-            #Validar: existencia de al menos 1 producto
-            productos = json.loads(nuevos_productos)
+        if request.method == "POST":
+            # ==================================
+            # 1. VALIDACION GENERAL DEL JSON
+            # ==================================
+            raw_json = request.POST.get("datos-pedido", "").strip()
+            if not raw_json:
+                messages.warning(request, "No se recibieron los datos de la comanda.")
+                return redirect(request.path)
+
             try:
-                if not productos:
-                    raise ValueError("Debe seleccionar al menos 1 producto para esta accion")
-                if not mesa_pedido:
-                    raise ValueError("Esta mesa no existe")
-            except (ValueError) as e:
-                messages.error(request, f'Error: {str(e)}')
-                return redirect('editar_pedido', numero_pedido=numero_pedido)
-            # Limpiar productos existentes antes de actualizar
-            PedidoProducto.objects.filter(pedido=pedido).delete()
-            # Calcular total del pedido y asociar productos
-            total_pedido = 0
-            for producto_id, cantidad in productos.items():
+                datos_pedido = json.loads(raw_json)
+            except json.JSONDecodeError:
+                messages.warning(request, "El formato de los datos del pedido no es válido.")
+                return redirect(request.path)
+
+            nuevos_productos = datos_pedido.get("productos") or []
+            estado_cuenta = datos_pedido.get("estado_cuenta")  # COMANDAR = 1 / COBRAR = 0
+            num_medio_pago = datos_pedido.get("medio_pago")
+
+            if not isinstance(nuevos_productos, list) or len(nuevos_productos) < 1:
+                messages.warning(request, "El pedido debe tener al menos 1 producto.")
+                return redirect(request.path)
+
+            try:
+                estado_mesa_val = int(estado_cuenta)
+            except (TypeError, ValueError):
+                messages.error(request, "El estado de la cuenta no es válido.")
+                return redirect(request.path)
+
+            if estado_mesa_val not in (0, 1):
+                messages.error(request, "Estado de cuenta no soportado.")
+                return redirect(request.path)
+
+            estado_pedido_val = pedido.estado_pedido
+            if num_medio_pago not in (None, ""):
                 try:
-                    cantidad = int(cantidad)
-                    if cantidad > 0:
-                        producto = get_object_or_404(Producto, id=producto_id)
-                        PedidoProducto.objects.create(pedido=pedido, producto=producto, cantidad=cantidad)
-                        total_pedido += producto.precio * cantidad
-                except (ValueError, Producto.DoesNotExist):
-                    messages.error(request, f'Error con el producto ID {producto_id}')
-                    return redirect('editar_pedido', numero_pedido=numero_pedido)
-            # Actualizar pedido
-            now = timezone.now()
-            pedido.total_pedido = total_pedido
-            pedido.estado_pedido = int(estado)
-            pedido.usuario = request.user
-            pedido.actualizado_en = now
-            pedido.save()
-            # Actualizar estado de la mesa segun accion
-            mesa = get_object_or_404(Mesa, numero_mesa=mesa_pedido)
-            if int(estado) != 1:
-                mesa.estado_mesa = 0
-                mesa.pedido_asociado = None
-                messages.success(request, f'Mesa {mesa_pedido}, Pedido #{numero_pedido}, finalizado exitosamente.')
-            else:
-                mesa.estado_mesa = 1
-                mesa.pedido_asociado = pedido.numero_pedido
-                messages.info(request, f'Mesa {mesa_pedido}, Pedido #{numero_pedido}, actualizado exitosamente.')
-            mesa.save()
-            return redirect('index')
+                    estado_pedido_val = int(num_medio_pago)
+                except (TypeError, ValueError):
+                    messages.error(request, "El medio de pago no es válido.")
+                    return redirect(request.path)
 
+            # ==================================
+            # 2. AGRUPAR CANTIDADES NUEVAS Y CALCULAR TOTAL
+            # ==================================
+            cantidades_nuevas = {}  # {producto_id: cantidad_int}
+            productos_map = {}    # {producto_id: instancia Producto}
+            total_calculado = 0
+
+            for item in nuevos_productos:
+                prod_id_raw = item.get("id")
+                cantidad_raw = item.get("cantidad")
+
+                try:
+                    prod_id = int(prod_id_raw)
+                    cantidad = int(cantidad_raw)
+                except (TypeError, ValueError):
+                    messages.error(request, "ID o cantidad de producto no válidos.")
+                    return redirect(request.path)
+
+                if cantidad < 1:
+                    messages.error(request, "Cada producto debe tener cantidad mínima de 1.")
+                    return redirect(request.path)
+
+                producto = productos_map.get(prod_id)
+                if producto is None:
+                    producto = Producto.objects.filter(pk=prod_id).first()
+                    if producto is None:
+                        messages.error(request, f"El producto con ID {prod_id} no existe.")
+                        return redirect(request.path)
+                    productos_map[prod_id] = producto
+
+                cantidades_nuevas[prod_id] = cantidades_nuevas.get(prod_id, 0) + cantidad
+
+            for prod_id, cantidad in cantidades_nuevas.items():
+                precio_unitario = getattr(productos_map[prod_id], "precio_venta", 0) or 0
+                total_calculado += int(precio_unitario) * cantidad
+
+            # ==================================
+            # 3. CALCULAR DELTA DE INSUMOS (ANTERIOR VS NUEVO)
+            # ==================================
+            detalles_anteriores = list(
+                PedidoProducto.objects.select_related("producto").filter(pedido=pedido)
+            )
+            cantidades_anteriores = {}
+            for det in detalles_anteriores:
+                cantidades_anteriores[det.producto_id] = (
+                    cantidades_anteriores.get(det.producto_id, 0) + det.cantidad
+                )
+                if det.producto_id not in productos_map:
+                    productos_map[det.producto_id] = det.producto
+
+            # delta_insumo > 0 => descontar stock adicional
+            # delta_insumo < 0 => devolver stock al insumo
+            delta_insumos = {}  # {insumo_id: {"insumo_base": Insumo, "delta": Decimal, "productos": set()}}
+
+            def acumular_receta(producto, multiplicador_cantidad, signo):
+                receta = ProductoInsumo.objects.select_related("insumo").filter(producto=producto)
+                if signo > 0 and not receta.exists():
+                    raise ValueError(
+                        f'No se puede guardar el pedido: el producto "{producto.nombre_producto}" no tiene insumos configurados.'
+                    )
+                for detalle in receta:
+                    ajuste = Decimal(str(multiplicador_cantidad)) * detalle.cantidad * signo
+                    insumo_id = detalle.insumo.pk
+                    if insumo_id not in delta_insumos:
+                        delta_insumos[insumo_id] = {
+                            "insumo_base": detalle.insumo,
+                            "delta": Decimal("0.0"),
+                            "productos": set(),
+                        }
+                    delta_insumos[insumo_id]["delta"] += ajuste
+                    delta_insumos[insumo_id]["productos"].add(producto.nombre_producto)
+
+            todos_prod_ids = set(cantidades_anteriores.keys()) | set(cantidades_nuevas.keys())
+            for prod_id in todos_prod_ids:
+                cant_ant = cantidades_anteriores.get(prod_id, 0)
+                cant_nva = cantidades_nuevas.get(prod_id, 0)
+                diff = cant_nva - cant_ant
+                if diff != 0:
+                    acumular_receta(productos_map[prod_id], abs(diff), 1 if diff > 0 else -1)
+
+            # ==================================
+            # 4. TRANSACCION ATOMICA: STOCK, DETALLES Y PEDIDO
+            # ==================================
+            with transaction.atomic():
+                insumos_bloqueados = {
+                    insumo.pk: insumo
+                    for insumo in Insumo.objects.select_for_update().filter(pk__in=delta_insumos.keys())
+                }
+
+                insumos_sin_stock = []
+                for insumo_id, info in delta_insumos.items():
+                    delta = info["delta"]
+                    if delta > 0:
+                        insumo = insumos_bloqueados.get(insumo_id)
+                        if not insumo or delta > insumo.stock:
+                            stock_disp = insumo.stock if insumo else Decimal("0.0")
+                            nombre_ins = insumo.nombre if insumo else info["insumo_base"].nombre
+                            prods_str = ", ".join(sorted(info["productos"]))
+                            insumos_sin_stock.append(
+                                f'"{nombre_ins}" (requerido adicional: {delta}, disponible: {stock_disp}, producto: {prods_str})'
+                            )
+
+                if insumos_sin_stock:
+                    messages.error(
+                        request,
+                        "No se pueden guardar los cambios por falta de stock en: "
+                        + "; ".join(insumos_sin_stock),
+                    )
+                    return redirect(request.path)
+
+                TODAY_NOW_LOCAL = timezone.now()
+                for insumo_id, info in delta_insumos.items():
+                    delta = info["delta"]
+                    if delta != 0:
+                        insumo = insumos_bloqueados[insumo_id]
+                        insumo.stock -= delta  # Si delta es negativo, suma al stock
+                        insumo.actualizado_en = TODAY_NOW_LOCAL
+                        insumo.save(update_fields=["stock", "actualizado_en"])
+
+                # Reemplazar detalles del pedido por el estado final validado
+                PedidoProducto.objects.filter(pedido=pedido).delete()
+                for prod_id, cantidad in cantidades_nuevas.items():
+                    PedidoProducto.objects.create(
+                        pedido=pedido,
+                        producto=productos_map[prod_id],
+                        cantidad=cantidad,
+                    )
+
+                pedido.total_pedido = total_calculado
+                pedido.estado_pedido = estado_pedido_val if estado_mesa_val == 0 else 1
+                pedido.actualizado_en = TODAY_NOW_LOCAL
+                if request.user.is_authenticated:
+                    pedido.usuario = request.user
+                pedido.save(update_fields=["total_pedido", "estado_pedido", "actualizado_en", "usuario"])
+
+                if pedido.mesa:
+                    pedidos_utils.update_estado_mesa.switch(
+                        mesa=pedido.mesa,
+                        estado_cuenta=estado_mesa_val,
+                        numero_pedido=pedido.numero_pedido,
+                        usuario=request.user,
+                    )
+
+            # ==================================
+            # 5. IMPRESION POS Y REDIRECCION
+            # ==================================
+            if estado_mesa_val == 1:
+                # Solo productos/cantidades que aumentaron respecto al estado anterior
+                productos_nuevos_comanda = []
+                for prod_id, cant_nva in cantidades_nuevas.items():
+                    cant_ant = cantidades_anteriores.get(prod_id, 0)
+                    diff = cant_nva - cant_ant
+                    if diff > 0:
+                        productos_nuevos_comanda.append((productos_map[prod_id], diff))
+
+                if productos_nuevos_comanda:
+                    _emitir_y_notificar_ticket_pedido(
+                        request,
+                        pedido=pedido,
+                        productos=productos_nuevos_comanda,
+                        mesa=pedido.mesa,
+                        is_comanda=True,
+                        accion_ok="actualizado y comanda impresa",
+                        accion_skip="actualizado (impresión de comandas desactivada)",
+                        accion_error="actualizado, pero no se pudo imprimir la comanda",
+                        created_at=TODAY_NOW_LOCAL,
+                    )
+                else:
+                    messages.info(
+                        request,
+                        f"Pedido #{pedido.numero_pedido} actualizado (sin productos nuevos para comandar).",
+                    )
+                return redirect(request.path)
+
+            # Cobrar / finalizar (estado_mesa_val == 0)
+            if num_medio_pago not in [2, 3, 4, 5]:
+                messages.warning(request, "Se requiere seleccionar un medio de pago para finalizar")
+                return redirect(request.path)
+
+            productos_finales = [
+                (productos_map[prod_id], cantidad)
+                for prod_id, cantidad in cantidades_nuevas.items()
+            ]
+            _emitir_y_notificar_ticket_pedido(
+                request,
+                pedido=pedido,
+                productos=productos_finales,
+                mesa=pedido.mesa,
+                is_comanda=False,
+                accion_ok="cobrado y cuenta impresa",
+                accion_skip="cobrado (impresión de cuentas desactivada)",
+                accion_error="cobrado, pero no se pudo imprimir la cuenta",
+                created_at=TODAY_NOW_LOCAL,
+            )
+            return redirect("barra")
+
+    except ValueError as exc:
+        messages.error(request, str(exc))
+        return redirect(request.path)
     except Exception as e:
-        return render(request, 'errores/error_general.html', {'error_message': str(e)})
+        return render(request, "errores/error_general.html", {"error_message": str(e)})
 
-    # Cargar datos actuales del pedido
-    productos_pedido = PedidoProducto.objects.filter(pedido=pedido).select_related('producto')
-    productos = Producto.objects.all().order_by('nombre_producto')
-    grupos = Grupo.objects.all().order_by('nombre_grupo')
+    # ==========================================
+    # GET: PREPARAR DATOS PARA EDITAR_PEDIDO.HTML
+    # ==========================================
+    grupos = Grupo.objects.all().order_by("nombre_grupo")
+    productos = Producto.objects.select_related("grupo").all().order_by("nombre_producto")
+    medio_pago_actual_str = str(pedido.estado_pedido or "").strip()
 
-    # Preparar datos actuales para el formulario
-    productos_actuales = {str(p.producto.id): p.cantidad for p in productos_pedido}
-    productos_actuales_json = json.dumps(productos_actuales)
+    medios_pago_checked = {
+        "ninguno": medio_pago_actual_str == "1",
+        "efectivo": medio_pago_actual_str == "2",
+        "nequi": medio_pago_actual_str == "3",
+        "daviplata": medio_pago_actual_str == "4",
+        "tarjeta": medio_pago_actual_str == "5",
+    }
 
-    # Calcular total de cada producto en el pedido
-    for p in productos_pedido:
-        p.precio_total = p.producto.precio * p.cantidad
+    detalles_actuales = (
+        PedidoProducto.objects.select_related("producto")
+        .filter(pedido=pedido)
+        .order_by("id")
+    )
 
-    return render(request, 'pedidos/editar_pedido.html', {
-        'grupos': grupos,
-        'pedido': pedido,
-        'productos': productos,
-        'mesa_seleccionada': pedido.mesa.numero_mesa,
-        'productos_pedido': productos_pedido,
-        'productos_actuales': productos_actuales_json,
-    })
+    items_pedido_json = [
+        {
+            "id": det.producto.id,
+            "nombre": det.producto.nombre_producto,
+            "precio": int(det.producto.precio_venta or 0),
+            "cantidad": det.cantidad,
+        }
+        for det in detalles_actuales
+    ]
+
+    numero_mesa = pedido.mesa.numero_mesa if pedido.mesa else None
+    es_barra = numero_mesa in [100, 101, 102, 103, 104, 105]
+    numero_barra = (numero_mesa - 99) if es_barra and numero_mesa is not None else None
+
+    return render(
+        request,
+        "pedidos/editar_pedido.html",
+        {
+            "pedido": pedido,
+            "grupos": grupos,
+            "productos": productos,
+            "mesa_seleccionada": numero_mesa,
+            "es_barra": es_barra,
+            "numero_barra": numero_barra,
+            "medio_pago_actual": medio_pago_actual_str,
+            "medios_pago_checked": medios_pago_checked,
+            "items_pedido_json": items_pedido_json,
+        },
+    )
 
 @login_required
 @base_today_required
 def eliminar_pedido(request, numero_pedido):
     try:
         pedido = get_object_or_404(Pedido, numero_pedido=numero_pedido)
-        pedido.delete()
+        pedido.activo = False
+        pedido.save(update_fields=['activo'])
         messages.success(request, f'Pedido #{numero_pedido} eliminado exitosamente')
     except Exception as e:
         return render(request, 'errores/error_general.html', {'error_message': str(e)})
     return redirect('gestionar_pedidos')
+
+# **=======================
+# **CONFIGURACION POS
+# **=======================
+@login_required
+@base_today_required
+@user_passes_test(is_user_or_staff, login_url="barra")
+def configuracion_pos(request):
+    config = ConfiguracionPOS.get_solo()
+
+    if request.method == "POST":
+        form = ConfiguracionPOSForm(request.POST, instance=config)
+        if form.is_valid():
+            config = form.save(commit=False)
+            config.actualizado_en = timezone.localtime(timezone.now())
+            config.actualizado_por = request.user
+            config.save(
+                update_fields=[
+                    "imprimir_comandas",
+                    "imprimir_cuentas",
+                    "imprimir_retiros",
+                    "imprimir_cierres",
+                    "abrir_cajon_en_retiros",
+                    "abrir_cajon_en_cierres",
+                    "actualizado_en",
+                    "actualizado_por",
+                ]
+            )
+            messages.success(request, "Configuración de impresión POS actualizada.")
+            return redirect("configuracion_pos")
+        messages.warning(request, "Revisa los campos del formulario de configuración.")
+    else:
+        form = ConfiguracionPOSForm(instance=config)
+
+    return render(
+        request,
+        "pos/configuracion_pos.html",
+        {
+            "form": form,
+            "config": config,
+        },
+    )
+

@@ -5,6 +5,9 @@ from functools import wraps
 from .models import Base
 
 def base_today_required(vista_func):
+    '''
+    - Verifica la existencia de un registro del modelo Base en la fecha actual (dia actual desde las 00:00 hasta las 00:00 del sigueinte dia). Redirige a la creacion de una registro si este no existe aun.
+    '''
     @wraps(vista_func)
     def _wrapped_view(request, *args, **kwargs):
         if not request.user.is_authenticated:

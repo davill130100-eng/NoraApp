@@ -59,6 +59,7 @@ TEMPLATES = [
         'OPTIONS': {
             'context_processors': [
                 'django.template.context_processors.debug',
+                'django.template.context_processors.media',                
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
@@ -110,7 +111,7 @@ TIME_ZONE = 'America/Bogota'
 
 USE_I18N = True
 
-USE_L10N = True
+#USE_L10N = True
 
 USE_TZ = True
 
@@ -146,3 +147,12 @@ MESSAGE_TAGS = {
 # Almacenamiento ruta de imagenes
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'myProject' / 'media'
+
+# Configuracion para impresora
+POS_PRINTER = {
+    "NAME": "Xprinter XP-58",
+    "COLS": 32,
+    "BUSINESS_NAME": "RESTAURANTE Y PIQUETEADERO DONDE JAIRO",
+    "OPEN_DRAWER_DEFAULT": True,
+    "CUT_PAPER": False,  # XP-58 suele no tener guillotina
+}

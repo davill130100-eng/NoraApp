@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% load static %}
+
+{% load humanize %}
+
+{% block title %}Configuracion{% endblock %}
+
+{% block content %}
+
+<section class="index-container d-flex flex-column gap-3 border border-success h-100 p-3">
+
+    <div class="card-dashboard card-body-shadow card border border-warning border-opacity-50 h-100 overflow-y-auto">
+
+        <div class="container py-4" style="max-width: 760px;">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                <h1 class="h4 mb-1">Configuración de impresión POS</h1>
+                <p class="text-muted small mb-0">
+                    Activa o desactiva comprobantes y apertura de cajón de forma persistente.
+                </p>
+                </div>
+                <a href="{% url 'barra' %}" class="btn btn-outline-secondary btn-sm">Volver</a>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-body">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+
+                    <h2 class="h6 text-uppercase text-muted mb-3">Comprobantes</h2>
+                    {% for field in form %}
+                    {% if forloop.counter <= 4 %}
+                        <div class="form-check form-switch mb-3">
+                        {{ field }}
+                        <label class="form-check-label" for="{{ field.id_for_label }}">
+                            {{ field.label }}
+                        </label>
+                        </div>
+                    {% endif %}
+                    {% endfor %}
+
+                    <hr class="my-4">
+
+                    <h2 class="h6 text-uppercase text-muted mb-3">Cajón monedero</h2>
+                    {% for field in form %}
+                    {% if forloop.counter > 4 %}
+                        <div class="form-check form-switch mb-3">
+                        {{ field }}
+                        <label class="form-check-label" for="{{ field.id_for_label }}">
+                            {{ field.label }}
+                        </label>
+                        </div>
+                    {% endif %}
+                    {% endfor %}
+
+                    <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+                    <div class="text-muted small">
+                        Último cambio:
+                        {% if config.actualizado_en %}
+                        {{ config.actualizado_en|date:"d/m/Y H:i" }}
+                        {% else %}
+                        Sin registro
+                        {% endif %}
+                        {% if config.actualizado_por %}
+                        por <strong>{{ config.actualizado_por.get_username }}</strong>
+                        {% endif %}
+                    </div>
+                    <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                    </div>
+                </form>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</section>
+{% endblock %}

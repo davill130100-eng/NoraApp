@@ -1,6 +1,9 @@
 from django.urls import path
 from . import views
 
+from django.conf import settings
+from django.conf.urls.static import static
+
 urlpatterns = [
     # **===========================
     # ** DASHBOARD
@@ -103,4 +106,12 @@ urlpatterns = [
     path('cierres/agregar/', views.agregar_cierre, name='agregar_cierre'),
     path('cierres/editar/<int:cierre_id>/', views.editar_cierre, name='editar_cierre'),
 
+    # **===========================
+    # ** CONFIGURACION POS
+    # **===========================
+    path("configuracion/pos/", views.configuracion_pos, name="configuracion_pos"),
+
 ]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

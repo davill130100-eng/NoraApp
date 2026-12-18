@@ -9,12 +9,12 @@
 * COMANDA
 * ============================= */
 .comanda-container {
-  padding-right: 16px;
+  padding-right: 0;
   padding-left: 0;
 }
 
 .tabla-container {
-    height: 60%;
+    height: 80%;
     overflow-x: hidden;
 }
 
@@ -35,12 +35,12 @@
 }
 
 .total-container{
-  height: 40%;
+  height: 5%;
 }
 
-CSS
-
-
+.medios-pago-container{
+  height: 15%;
+}
 
 /* **==========================
 * AGREGAR PRODUCTO
@@ -76,7 +76,9 @@ CSS
 }
 
 .check-grupos:hover{
-  border: 1px solid var(--warning) !important;
+  border: 1px solid var(--orange) !important;
+  transition: ease-in 0.1s border;
+
 }
 
 .check-grupos:active{
@@ -105,16 +107,16 @@ CSS
 }
 
 .producto-card:hover{
-    border:var(--success) 1px solid !important;
+    border:var(--orange) 1px dashed !important;
     transition: ease-in 0.2s border;
 }
 
-.producto-add-btn:active, .producto-add-btn:hover{
+.producto-add-btn:active{
   background-color: var(--success) !important;
   transition: ease-in-out 0.1s background;
 }
 
-.producto-remove-btn:active, .producto-delete-btn:active, .producto-remove-btn:hover, .producto-delete-btn:hover{
+.producto-remove-btn:active, .producto-delete-btn:active, .producto-delete-btn:hover{
   background-color: var(--orange) !important;
   transition: ease-in-out 0.1s background;
 }
@@ -130,6 +132,7 @@ fieldset, input, span{
 .agregar-pedido-container {
   height: 100%;
   min-height: 0;
+  padding-inline: 0 !important;
 }
 
 .comanda-container,
@@ -144,6 +147,13 @@ fieldset, input, span{
   background-color: rgba(255, 255, 255, 0.906);
 }
 
+.text-th-adjust{
+  font-size: clamp(12px, 1.1vw, 30px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* **==========================
 * RESPONSIVE
 * ============================= */
@@ -152,16 +162,17 @@ fieldset, input, span{
 
   /* * COMANDA*/
   .comanda-container {
-    height: 60%;
+    height: 55%;
     width: 100%;
     padding-right: 0;
-    padding-bottom: 16px;
+    padding-top: 16px;
   }
 
   /* * AGREGAR PRODUCTO*/
   .productos-container {
-    height: 40%;
+    height: 45%;
     width: 100%;
+    padding-right: 0;
   }
 
   .panel-grupos {
@@ -174,6 +185,28 @@ fieldset, input, span{
     width: 70%;
     padding-top: 0 !important;
     padding-left: 8px !important;
+  }
+
+  .tabla-container{
+    height: 60%;
+  }
+
+  .total-container{
+    height: 15%;
+  }
+
+  .medios-pago-container{
+    height: 25%;
+  }
+
+  .medios-pago-title{
+    padding-top: 4px !important;
+    padding-bottom: 0 !important;
+  }
+
+  #form-productos{
+    padding-top: 4px !important;
+    padding-bottom: 0 !important;
   }
 
 }
@@ -212,4 +245,21 @@ fieldset, input, span{
     width: 120px !important;
   }
 
+  .medios-pago-title{
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  #form-productos{
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+          
+}
+
+/*?? MOBILE > */
+@media (max-width: 499.9px) {
+  #productos-filter{
+    width: 80px !important;
+  }
 }

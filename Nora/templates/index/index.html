@@ -1,8 +1,11 @@
 {% extends "base.html" %}
 
 {% load static %}
+
 {% load humanize %}
+
 {% load progress_bar_chart %}
+
 {% load input_price_readonly %}
 
 {% block title %}Dashboard{% endblock %}
@@ -12,69 +15,354 @@
 {% endblock %}
 
 {% block content %}
+
 <section class="index-container d-flex flex-column gap-3">
 
-    <!--* Ventas actuales-->
-    <div class="card-dashboard card border border-warning border-opacity-50">
+    <!--* Informe actual-->
+    <div class="card-dashboard card border border-warning border-opacity-50 h-100 overflow-y-auto">
 
         <div class="card-hf-shadow card-header bg-black d-flex justify-content-between border-bottom border-warning border-opacity-50">
-            <h2 class="fs-4 m-0 text-warning">Venta Actual</h2>
+
+            <h2 class="fs-4 m-0 text-warning text-truncate">Informe Actual</h2>
+
             <i class="bi bi-info-circle text-info" data-bs-toggle="tooltip" data-bs-position="top"
-                data-bs-title="Visualiza la sumatoria de ventas del día actual
-                y el porcentaje de ventas por método de pago.
-                "></i>
+                data-bs-title="Visualiza el estado financiero del dia actual.
+            "></i>
+
         </div>
 
-        <div class="card-dashboard-body card-body-shadow card-body d-flex-flex-column rounded-bottom">
-             <h1 class="text-green-neon">$ {{ total_pedidos_hoy|intcomma }}</h1>
+        <div class="card-dashboard-body card-body-shadow card-body d-flex-flex-column rounded-bottom py-1">
+            
+            <!--?? Fecha-->
+            <div class="border-bottom mb-2 text-dark-ligth">
+                {% load tz %}
+                {% localtime on %}
+                <p class="py-0 m-0">Hoy es: {% now "l, j \d\e F \d\e Y" %}</p>
+                {% endlocaltime %}
+            </div>
 
-            <div class="d-flex flex-row">
-                <div class="d-flex flex-column gap-3 p-0 w-75">
+            <!--?? Ventas/Retiros/Base-->
+            <div class="d-flex justify-content-between align-items-center mb-2">
 
-                    {% progress_bar_chart label="EFECTIVO" border_class="border-success" value=porcentajes.2 %}
+                <div class="card w-25">
 
-                    {% progress_bar_chart label="NEQUI" border_class="border-pink" value=porcentajes.3 progress_class="bg-pink" %}
+                    <div class="card-header py-0 bg-black border border-bottom-0 border-success border-opacity-75 text-adjust text-truncate px-2">
 
-                    {% progress_bar_chart label="DAVIPLATA" border_class="border-red" value=porcentajes.4 progress_class="bg-red" %}
+                        <i class="bi bi-arrow-up-right text-success me-1"></i>
+                        TOTAL  VENTAS 
 
-                    {% progress_bar_chart label="TARJETA" border_class="border-primary" value=porcentajes.5 progress_class="bg-primary" %}
+                    </div>
+
+                    <div class="card-body text-green-neon bg-black border border-success border-opacity-75 text-adjust text-truncate rounded-bottom fs-4 py-1 px-2">
+                        $ {{ total_pedidos_hoy|intcomma }}
+                    </div>
 
                 </div>
 
-                <div class="w-25 d-flex flex-column gap-3 align-items-center justify-content-start px-2">
+                <div class="card w-25">
 
-                    {% input_price_readonly value=totales.2 bg_border_class="bg-success-subtle border-success" %}
+                    <div class="card-header py-0 bg-black border border-bottom-0 border-danger border-opacity-75 text-adjust text-truncate px-2">
 
-                    {% input_price_readonly value=totales.3 bg_border_class="bg-pink-subtle border-pink" %}
+                        <i class="bi bi-arrow-down-left text-danger me-1"></i> 
+                        TOTAL  RETIROS
+                    
+                    </div>
 
-                    {% input_price_readonly value=totales.4 bg_border_class="bg-red-subtle border-red" %}
-
-                    {% input_price_readonly value=totales.5 bg_border_class="bg-primary-subtle border-primary" %}
+                    <div class="card-body text-danger bg-black border border-danger border-opacity-75 rounded-bottom text-adjust text-truncate fs-4 py-1 px-2">
+                        $ {{ total_retiros_del_dia|intcomma }}
+                    </div>
 
                 </div>
-            </div>
-        </div>
 
-    </div>
+                <div class="card w-25">
 
-    <!--* Productos-->
-    <div class="card-dashboard card border h-100 border-warning border-opacity-50">
+                    <div class="card-header py-0 bg-black border border-bottom-0 border-secondary border-opacity-75 text-adjust text-truncate px-2">
 
-            <div class="card-header card-hf-shadow bg-black d-flex justify-content-between border-bottom border-warning border-opacity-50">
-                <h2 class="fs-4 text-warning m-0">Informe</h2>
-                <i class="bi bi-info-circle text-info" data-bs-toggle="tooltip" data-bs-position="top"
-                data-bs-title="Visualiza el producto mas vendido y los 3 insumos mas proximos a agotarse.
-                "></i>
-            </div>
+                        <i class="bi bi-brightness-high text-secondary me-1"></i> 
+                        TOTAL  BASE
+                    
+                    </div>
 
-            <div class="card-dashboard-body card-body-shadow card-body d-flex-flex-column rounded-bottom">
+                    <div class="card-body text-secondary bg-black border border-secondary border-opacity-75 rounded-bottom text-adjust text-truncate fs-4 py-1 px-2">
+                        $ {{ total_base_hoy|intcomma }}
+                    </div>
+
+                </div>
 
             </div>
             
+            <!--?? Totales por medio pago-->
+            <div class="card d-flex-flex-column border border-warning border-opacity-50 bg-secondary-subtle rounded-bottom mb-2">
+
+                <div class="card-hf-shadow card-header bg-black d-flex justify-content-between border-bottom border-warning border-opacity-50">
+
+                    <h2 class="fs-5 m-0 text-warning text-truncate">* Ventas por medio de pago</h2>
+
+                    <i class="bi bi-info-circle text-info" data-bs-toggle="tooltip" data-bs-position="top"
+                        data-bs-title="Contempla el total por medio de pago y sus porcentajes basados en la venta total del dia"></i>
+
+                </div>
+
+                <div class="card-body card-body-shadow rounded-bottom d-flex flex-row p-3">
+
+                    <div class="d-flex flex-column gap-2 p-0 w-75">
+
+                        {% progress_bar_chart label="EFECTIVO" border_class="border-success" value=porcentajes.2 %}
+
+                        {% progress_bar_chart label="NEQUI" border_class="border-pink" value=porcentajes.3 progress_class="bg-pink" %}
+
+                        {% progress_bar_chart label="DAVIPLATA" border_class="border-red" value=porcentajes.4 progress_class="bg-red" %}
+
+                        {% progress_bar_chart label="TARJETA" border_class="border-primary" value=porcentajes.5 progress_class="bg-primary" %}
+
+                    </div>
+
+                    <div class="w-25 d-flex flex-column gap-2 align-items-center justify-content-start ps-2">
+
+                        {% input_price_readonly value=totales.2 bg_border_class="bg-success-subtle border-success" %}
+
+                        {% input_price_readonly value=totales.3 bg_border_class="bg-pink-subtle border-pink" %}
+
+                        {% input_price_readonly value=totales.4 bg_border_class="bg-red-subtle border-red" %}
+
+                        {% input_price_readonly value=totales.5 bg_border_class="bg-primary-subtle border-primary" %}
+
+                    </div>
+                </div>
+
+            </div>
+
+            <!--?? Productos e inventario-->
+            <div class="card d-flex-flex-column border border-warning border-opacity-50 bg-secondary-subtle rounded-bottom">
+
+                <div class="card-hf-shadow card-header bg-black d-flex justify-content-between border-bottom border-warning border-opacity-50">
+
+                    <h2 class="fs-5 m-0 text-warning text-truncate">* Productos e inventario</h2>
+
+                    <i class="bi bi-info-circle text-info" data-bs-toggle="tooltip" data-bs-position="top"
+                        data-bs-title="Identifica los productos mas vendidos, los proximos en agotrase y los actualmente agotados"></i>
+
+                </div>
+
+                <div class="card-body card-body-shadow rounded-bottom d-flex flex-row justify-content-between p-2">
+
+                    <!--?? Mas vendidos-->
+                    <div class="card w-30">
+
+                        <div class="card-hf-shadow card-header bg-black d-flex justify-content-between border border-warning border-opacity-50 text-adjust text-warning">
+                            # TOP 3 MAS VENDIDOS
+                        </div>
+
+                        <div class="card-body card-body-shadow rounded-bottom  border border-warning border-top-0 border-opacity-50 p-2">
+
+                            {% if top_tres_prods_mas_vendidos %}
+                             <div class="top_tres_mas_vendidos d-flex flex-column gap-1 w-100 ">
+                                    {% for item in top_tres_prods_mas_vendidos %}
+                                        <div class="w-100 border border-warning border-opacity-50 rounded d-flex flex-row">
+
+
+                                            <div class="w-20 border-end p-1 bg-black rounded-start d-flex justify-content-center">
+
+                                                {% if item.imagen_producto %}
+                                                    <img
+                                                        class="img-fluid rounded border border-warning border-opacity-50"
+                                                        src="{{ MEDIA_URL }}{{ item.imagen_producto }}"
+                                                        width="64"
+                                                        height="64"
+                                                        alt="Imagen de {{ item.nombre_producto }}"
+                                                    >
+                                                    {% else %}
+                                                    <img
+                                                        class="img-fluid rounded border border-warning border-opacity-50"
+                                                        src="{% static 'img/logo.png' %}"
+                                                        width="64"
+                                                        height="64"
+                                                        alt="Sin imagen"
+                                                    >
+                                                {% endif %}
+
+                                            </div>
+
+                                            <div class="w-60 bg-dark card-body-shadow py-2">
+
+                                                <div class="h-40 px-2 fw-bold">
+                                                    
+                                                    {{ item.nombre_producto }}
+
+                                                </div>
+                                                
+                                                <div class="h-60 px-2">
+
+                                                    Cantidad: {{ item.total_vendido }}
+
+                                                </div>
+
+                                            </div>
+
+                                            <div class="w-20 d-flex justify-content-center align-items-center bg-black rounded-end">
+
+                                                <div class="rounded bg-warning border border-dark shadow-inset-left-bottom p-2 text-dark fw-bold"> #{{ forloop.counter }} </div>
+
+                                            </div>
+
+
+                                        </div>
+                                    {% endfor %}
+                            </div>
+                            {% else %}
+                                <p class="text-center">No se han vendido productos aun</p>
+                            {% endif %}
+
+                        </div>
+                       
+
+                    </div>
+
+                    <!--?? Proximops agotarse-->
+                    <div class="card w-30">
+
+                        <div class="card-hf-shadow card-header bg-black d-flex justify-content-between border border-warning border-opacity-50 text-adjust text-warning">
+                            # TOP 3 PROXIMOS A AGOTARSE
+                        </div>
+
+                        <div class="card-body card-body-shadow rounded-bottom border border-warning border-top-0 border-opacity-50 p-2">
+                            {% if top_proximos_agotarse %}
+                            <div class="top-prox-agotarse d-flex flex-column gap-1 w-100 ">
+                                {% for item in top_proximos_agotarse %}
+                                    <div class="w-100 border border-warning border-opacity-50 rounded d-flex flex-row">
+
+
+                                        <div class="w-20 border-end p-1 bg-black rounded-start d-flex justify-content-center">
+
+                                            {% if item.imagen_producto %}
+                                                <img
+                                                    class="img-fluid rounded border border-warning border-opacity-50"
+                                                    src="{{ MEDIA_URL }}{{ item.imagen_producto }}"
+                                                    width="64"
+                                                    height="64"
+                                                    alt="Imagen de {{ item.nombre_producto }}"
+                                                >
+                                                {% else %}
+                                                <img
+                                                    class="img-fluid rounded border border-warning border-opacity-50"
+                                                    src="{% static 'img/logo.png' %}"
+                                                    width="64"
+                                                    height="64"
+                                                    alt="Sin imagen"
+                                                >
+                                            {% endif %}
+
+                                        </div>
+
+                                        <div class="w-60 bg-dark card-body-shadow py-2">
+
+                                            <div class="h-40 px-2 fw-bold">
+                                                
+                                                {{ item.nombre_producto }}
+
+                                            </div>
+                                            
+                                            <div class="h-60 px-2">
+
+                                                ({{ item.unidades_disponibles }} disp. — falta: {{ item.insumo_limitante }})
+
+                                            </div>
+
+                                        </div>
+
+                                        <div class="w-20 d-flex justify-content-center align-items-center bg-black rounded-end">
+
+                                            <div class="rounded bg-warning border border-dark shadow-inset-left-bottom p-2 text-dark fw-bold"> #{{ forloop.counter }} </div>
+
+                                        </div>
+
+
+                                    </div>
+                                {% endfor %}
+                            </div>
+                            {% else %}
+                                <p class="text-center">No hay productos próximos a agotarse.</p>
+                            {% endif %}
+                        </div>
+
+                    </div>  
+
+                    <!--?? Agotados-->
+                    <div class="card w-30">
+
+                        <div class="card-hf-shadow card-header bg-black d-flex justify-content-between border border-warning border-opacity-50 text-adjust text-warning">
+                            # TOP 3 AGOTADOS
+                        </div>
+
+                       <div class="card-body card-body-shadow rounded-bottom border border-warning border-top-0 border-opacity-50 p-2">
+                            {% if top_agotados %}
+                            <div class="top-prox-agotarse d-flex flex-column gap-1 w-100 ">
+                                {% for item in top_agotados %}
+                                    <div class="w-100 border border-warning border-opacity-50 rounded d-flex flex-row">
+
+
+                                        <div class="w-20 border-end p-1 bg-black rounded-start d-flex justify-content-center">
+
+                                            {% if item.imagen_producto %}
+                                                <img
+                                                    class="img-fluid rounded border border-warning border-opacity-50"
+                                                    src="{{ MEDIA_URL }}{{ item.imagen_producto }}"
+                                                    width="64"
+                                                    height="64"
+                                                    alt="Imagen de {{ item.nombre_producto }}"
+                                                >
+                                                {% else %}
+                                                <img
+                                                    class="img-fluid rounded border border-warning border-opacity-50"
+                                                    src="{% static 'img/logo.png' %}"
+                                                    width="64"
+                                                    height="64"
+                                                    alt="Sin imagen"
+                                                >
+                                            {% endif %}
+
+                                        </div>
+
+                                        <div class="w-60 bg-dark card-body-shadow py-2">
+
+                                            <div class="h-40 px-2 fw-bold">
+                                                
+                                                {{ item.nombre_producto }}
+
+                                            </div>
+                                            
+                                            <div class="h-60 px-2 text-truncate" title="insumo: {{ item.insumo_limitante }}">
+
+                                                insumo: {{ item.insumo_limitante }}
+
+                                            </div>
+
+                                        </div>
+
+                                        <div class="w-20 d-flex justify-content-center align-items-center bg-black rounded-end">
+
+                                            <div class="rounded bg-warning border border-dark shadow-inset-left-bottom p-2 text-dark fw-bold"> #{{ forloop.counter }} </div>
+
+                                        </div>
+
+
+                                    </div>
+                                {% endfor %}
+                            </div>
+                            {% else %}
+                                <p class="text-center">No hay productos agotados.</p>
+                            {% endif %}
+                        </div>
+
+                    </div>  
+
+                </div>
+
+            </div>
+
+        </div>
+
     </div>
-
-
-    <!--TODO: Agrear 3 tarjetas de resumen para producto mas vendido, metrica de ventas de la semana y 3 insumos proximos a agotarse-->
 
 </section>
 {% endblock %}

@@ -40,7 +40,7 @@
 
                                     {% include "components\cards\body\table\th_general.html" with text="CANTIDAD" %}
 
-                                    {% include "components\cards\body\table\th_btns_action.html" with text="PRECIO" %}
+                                    {% include "components\cards\body\table\th_btns_action.html" with text="PRECIO C/U" %}
 
                                 </tr>
                                 
@@ -58,7 +58,7 @@
 
                                         {% include "components/cards/body/table/td_format_num.html" with data=item.cantidad %}
 
-                                        {% include "components/cards/body/table/td_format_num.html" with data=item.total_producto %}
+                                        {% include "components/cards/body/table/td_format_num.html" with data=item.precio_unitario %}
 
                                     </tr>
 

@@ -1,411 +1,396 @@
 {% extends "base.html" %}
-{% block title %}Editar Pedido{% endblock %}
+
+{% load static %}
+
+{% load humanize %}
+
+{% load l10n %}
+
+{% block title %}Editar Pedido #{{ pedido.numero_pedido }}{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/pedidos/styles.css' %}">
+    <link rel="stylesheet" href="{% static 'css/pedidos/change-calculator.css' %}">
+{% endblock %}
+
 {% block content %}
-    <section class="h-100 p-3" id="page" data-page="Pedidos" data-key_create="enable">
 
-        <div class="card text-bg-secondary mb-3 h-100">
+    <section class="container-fluid h-100 p-3 {% if not medios_pago_checked.ninguno %}bg-secondary{% endif %}">
 
-            <div class="card-header d-flex justify-content-between">
-                <h3>Editar Pedido</h3>
-                <a class="btn btn-warning d-flex align-items-center" href="{% url 'index' %}">
-                    <i class="bi bi-arrow-90deg-left me-2"></i> Volver
-                </a>
+        <div class="agregar-pedido-container row rg-3 m-0">
+
+            <div class="productos-container ps-0">
+
+                <div class="productos-content bg-dark border border-warning rounded border-opacity-50 h-100">
+
+                    <div class="card h-100">
+
+                        <div class="card-header bg-black border-bottom border-opacity-50 border-warning d-flex justify-content-between p-2">
+
+                            <h3 class="fw-bold flex-wrap m-0 text-warning">
+                                Editar Pedido
+                            </h3>
+
+                            <button class="btn btn-sm btn-warning btn-oroz shadow-inset-left-bottom hover-lift clicker-btn" id="backButton">
+                                <i class="bi bi-arrow-90deg-left me-1"></i> Volver
+                            </button>
+
+                        </div>
+
+                        <div class="card-body overflow-y-auto d-flex flex-column p-2" style="min-height: 0;">
+
+                            <div class="row m-0 p-0 h-100" style="min-height: 0;">
+
+                                <!--!! FILTROS POR GRUPOS-->
+                                <div class="panel-grupos card border border-warning border-opacity-50 p-0">
+
+                                    <div class="card-header border-bottom border-warning border-opacity-50 bg-black p-2" title="Filtrar por Grupos">
+
+                                        <h5 class="m-0 fw-bold text-truncate text-warning"># Filtrar por Grupos</h5>
+
+                                    </div>
+
+                                    <div class="card-body rounded-bottom bg-danger-subtle p-1" id="panelGrupos">
+
+                                        <div class="grupos-lista row m-0 p-0">
+
+                                            {% for grupo in grupos %}
+
+                                                <div class="col-lg-4 col-md-6 col-12 p-1">
+
+                                                    <input class="toggle-panel-products btn-check shadow-inset-left-bottom w-100"
+                                                    name="options-outlined"
+                                                    id="grupo-{{ grupo.id }}"
+                                                    data-relation="{{ grupo.id }}"
+                                                    autocomplete="off"
+                                                    type="radio">
+
+                                                    <label class="check-grupos btn btn-outline-light w-100 px-1 text-adjust shadow-inset-left-bottom fw-bold hover-lift text-truncate"
+                                                    for="grupo-{{ grupo.id }}"
+                                                    title="Solo mostrar productos del grupo {{ grupo.nombre_grupo }}">
+
+                                                        {{ grupo.nombre_grupo }}
+
+                                                    </label>
+
+                                                </div>
+
+                                            {% endfor %}
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                                <!--!! SELECCION DE PRODUCTOS-->
+                                <div class="panel-productos px-0">
+
+                                    <div class="card border border-warning border-opacity-50 rounded h-100 p-0">
+
+                                        <div class="card-header d-flex justify-content-between align-items-center card-hf-shadow bg-black text-warning border-bottom border-warning border-opacity-50 p-2">
+
+                                            <h5 class="m-0 fw-bold text-truncate text-warning">* Productos</h5>
+
+                                            <form class="productos-filter border border-warning border-opacity-50 rounded d-flex flex-column p-0" id="searchFormProductos">
+
+                                                <fieldset class="input-group input-group-sm active-border-group border-opacity-50 rounded">
+
+                                                    <input class="border-0 bg-secondary-subtle rounded rounded-end-0 ps-2"
+                                                    placeholder="Buscar Producto"
+                                                    id="productos-filter"
+                                                    title="Busca aqui un producto para filtrarlo mas rapido"
+                                                    type="text">
+
+                                                    <label class="input-group-text bg-secondary-subtle text-success border border-success border-0"
+                                                    for="productos-filter">
+                                                        <i class="bi bi-search"></i>
+                                                    </label>
+
+                                                </fieldset>
+
+                                            </form>
+
+                                        </div>
+
+                                        <div class="card-body overflow-y-auto bg-danger-subtle rounded-bottom h-100 p-2" id="panelProductos">
+
+                                            <div class="d-flex flex-column gap-2 p-0">
+
+                                                {% for producto in productos %}
+
+                                                    <div class="producto-card card border-warning border-opacity-75 p-0"
+                                                    data-producto-id="{{ producto.id }}"
+                                                    data-producto-grupo-id="{{ producto.grupo_id }}"
+                                                    data-producto-nombre="{{ producto.nombre_producto }}"
+                                                    data-producto-precio="{{ producto.precio_venta|unlocalize }}">
+
+                                                        <div class="row rounded g-0">
+
+                                                            <div class="col-3 border-0 d-flex justify-content-center align-items-center bg-dark rounded-start p-2 pe-0">
+
+                                                                <img src="{{ producto.imagen_producto.url }}" class="img-fluid rounded-start" alt="{{ producto.nombre_producto }}">
+
+                                                            </div>
+
+                                                            <div class="col-8 card-body card-body-shadow rounded-0 border-0 p-0">
+
+                                                                <div class="card d-flex flex-column rounded-0 border-0 h-100">
+
+                                                                    <div class="card-header border-bottom border-warning border-0 border-opacity-25 fw-bold text-warning text-th-adjust text-3d h-25 d-flex align-items-center px-3">
+
+                                                                        {{ producto.nombre_producto }}
+
+                                                                    </div>
+
+                                                                    <div class="card-body border-0 text-th-adjust m-0 p-0 py-2 d-flex flex-column gap-2 h-50"
+                                                                    title="{{ producto.descripcion }}">
+
+                                                                        <p class="m-0 px-3 fw-bold">Descripción:</p>
+
+                                                                        <p class="producto-description-text py-0 px-3 m-0 text-truncate">- {{ producto.descripcion }}</p>
+
+                                                                    </div>
+
+                                                                    <div class="card-footer align-items-center border border-top border-warning border-opacity-25 d-flex justify-content-between border-0 py-1 px-3 fw-bold h-25">
+
+                                                                        <span class="badge h-75 border border-light border-opacity-50 text-bg-light py-0 d-flex align-items-center shadow-inset-left-bottom"
+                                                                        title="Este producto hace parte del grupo: {{ producto.grupo.nombre_grupo }}">#{{ producto.grupo.nombre_grupo }}</span>
+
+                                                                        <h5 class="text-3d m-0 producto-price-text">
+
+                                                                            ${{ producto.precio_venta|unlocalize|floatformat:"0" }}
+
+                                                                        </h5>
+
+                                                                    </div>
+
+                                                                </div>
+
+                                                            </div>
+
+                                                            <div class="col-1 p-0">
+
+                                                                <div class="btn-group-vertical h-100 w-100 p-0 bg-black rounded-end" role="group" aria-label="Vertical button group">
+
+                                                                    <button class="producto-add-btn btn btn-primary p-1 shadow-inset-left-bottom rounded-start-0"
+                                                                    type="button"
+                                                                    title="AÑADIR 1 A COMANDA">
+
+                                                                        <i class="bi bi-plus-lg"></i>
+
+                                                                    </button>
+
+                                                                    <button class="producto-remove-btn btn btn-danger p-1 shadow-inset-left-bottom rounded-start-0"
+                                                                    type="button"
+                                                                    title="REMOVER 1 DE COMANDA">
+
+                                                                        <i class="bi bi-dash-lg"></i>
+
+                                                                    </button>
+
+                                                                </div>
+
+                                                            </div>
+
+                                                        </div>
+
+                                                    </div>
+
+                                                {% endfor %}
+
+                                            </div>
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <div class="card-footer bg-black border-top border-opacity-50 border-warning p-2">
+
+                            <div class="d-flex flex-row">
+                                <button class="btn btn-light shadow-inset-left-bottom" id="open-calculator">
+                                    <i class="bi bi-calculator"></i> Calculadora
+                                </button>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
             </div>
 
-            <div class="card-body row">
-                <!--Estructura del Pedido -->
-                <div class="card text-bg-tertiary border-dark col-lg-8 p-0">
-                    <!--Visualizacion numero mesa y pedido-->
-                    <div class="card-header d-flex justify-content-between bg-dark">
-                        <h3 class="m-2">
-                            <span class="badge text-bg-secondary text-wrap">Mesa {{ pedido.mesa.numero_mesa }}</span>
-                        </h3>
-                        <h3 class="m-2">
-                            <span class="badge bg-navbar text-wrap">Pedido # {{ pedido.numero_pedido }}</span>
-                        </h3>
-                    </div>
-                    <!--Tabla productos asignados al pedido-->
-                    <div class="card-body pt-0 ps-4 pe-4 pb-0">
-                        <table id="tabla-productos" class="table table-secondary table-sm border border-secondary table-hover">
-                            <thead class="table-dark">
-                                <tr>
-                                    <th class="text-center">Cant.</th>
-                                    <th class="text-center">Producto</th>
-                                    <th class="text-center">Precio</th>
-                                    <th class="text-center">Acciones</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for p_p in productos_pedido %}
-                                    <tr>
-                                        <td class="producto-cantidad text-center" data-cantidad-producto="{{ p_p.cantidad }}">
-                                            {{ p_p.cantidad }}
-                                        </td>
-                                        <td class="producto-nombre text-center" data-id-producto="{{ p_p.producto.id }}">
-                                            {{ p_p.producto.nombre_producto }}
-                                        </td>
-                                        <td class="producto-precio text-center" data-precio-producto="{{ p_p.producto.precio }}">
-                                            ${{ p_p.precio_total }}
-                                        </td>
-                                        <td class="text-center">
-                                            <button class="btn btn-success btn-sm add-btn">+</button>
-                                            <button class="btn btn-warning btn-sm restar-btn">-</button>
-                                            <button class="btn btn-danger btn-sm remover-btn">x</button>
-                                        </td>
-                                    </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                    <!--Visualizacion Total y guardar pedido-->
-                    <div class="card-footer bg-dark">
-                        <div class="row p-0">
-                            <div class="col"></div>
-                            <div class="input-group col">
-                                <span class="input-group-text border border-primary bg-dark text-primary" id="basic-addon2">$</span>
-                                <input type="text" class="form-control total-tabla border border-primary bg-primary-subtle"
-                                name="total_pedido" value="{{ pedido.total_pedido }}" id="total-tabla" readonly>
-                                <span class="input-group-text border border-primary bg-dark text-primary" id="basic-addon2">Total</span>
-                            </div>
-                        </div>
-                    </div>
-                    <!--Formulario oculto: recepcion de productos y botones medio de pago-->
-                    <div class="card-footer bg-dark">
-                        <form class="d-flex justify-content-between" action="{% url 'editar_pedido' pedido.numero_pedido %}" method="post">
-                            {% csrf_token %}
-                            <input class="valor" type="hidden" id="mesa" name="mesa" value="{{ mesa_seleccionada }}">
-                            <input id="productos-form" name="productos" value="{{ productos_actuales }}" type="hidden">
-                            <input class="btn-check" type="checkbox" name="estado" value="{{ pedido.estado_pedido }}" id="guardar" style="display:none;">
-                            
-                            <fieldset class="d-flex align-items-center">
-                                <input class="btn-check" type="checkbox" name="estado" value="2" id="efectivo" autocomplete="off">
-                                <label class="btn btn-outline-success btn-sm border border-success me-2" for="efectivo">
-                                    Efectivo
-                                </label>
-                                <input class="btn-check" type="checkbox" name="estado" value="3" id="nequi" autocomplete="off">
-                                <label class="btn btn-outline-primary btn-sm border border-primary me-2" for="nequi">
-                                    Nequi
-                                </label>
-                                <input class="btn-check" type="checkbox" name="estado" value="4" id="davip" autocomplete="off">
-                                <label class="btn btn-outline-danger btn-sm border border-danger me-2" for="davip">
-                                    Daviplata
-                                </label>
-                            </fieldset>
-                            <fieldset>
-                                <button class="save-btn btn btn-primary" type="submit" id="btn-guardar"
-                                data-msj_create="Está seguro de realizar esta accion en la mesa: ">
-                                    Actualizar
-                                </button>
-                            </fieldset>
-                        </form>
-                    </div>
-                </div>
-                <!-- Seleccion de Grupos -->
-                <div class="d-flex justify-content-lg-end col-lg-4 p-0 mt-2" style="height: 520px;">
-                    <div class="card bg-tertiary border border-dark col-lg-11 col-md-12 col-12">
-                        <div class="card-header text-center bg-dark">
-                            <h3 class="m-2">
-                                <span class="badge text-bg-danger text-wrap">Grupos de productos</span>
-                            </h3>
-                        </div>
-                        <div class="card-body"style="overflow-y: auto;">
-                            <div class="row row-cols-3">
-                                {% for grupo in grupos %}
-                                    <div class="col d-flex justify-content-center mb-4">
-                                        <button
-                                            class="btn btn-custom rectangle-btn"
-                                            type="button"
-                                            data-bs-toggle="offcanvas"
-                                            data-bs-target="#offcanvasGrupo{{ grupo.id }}"
-                                            aria-controls="offcanvasGrupo{{ grupo.id }}">
-                                            <small class="badge text-wrap">{{ grupo.nombre_grupo }}</small>
-                                        </button>
-                                    </div>
-                                {% endfor %}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <!-- Selección de Productos -->
-                {% for grupo in grupos %}
-                    <div
-                        class="offcanvas offcanvas-bottom bg-dark border border-top-secondary"
-                        tabindex="-1"
-                        data-bs-backdrop="true"
-                        id="offcanvasGrupo{{ grupo.id }}"
-                        data-bs-scroll="true"
-                        aria-labelledby="offcanvasGrupoLabel{{ grupo.id }}">
-                        <div class="offcanvas-header">
-                            <h5 class="offcanvas-title text-light" id="offcanvasGrupoLabel{{ grupo.id }}">{{ grupo.nombre_grupo }}</h5>
-                            <fieldset class="form-group ms-2 me-1">
-                                <div class="input-group">
-                                    <input type="text" class="form-control filtro-productos" placeholder="Buscar producto...">
-                                    <button class="btn btn-danger" type="button" id="button-addon1"  
-                                    data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Borrar">
-                                        <i class="bi bi-eraser"></i>
-                                    </button>
-                                </div>
-                            </fieldset>
-                            <button type="button" class="btn-close bg-light" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-                        </div>
-                        <div class="offcanvas-body small row row-cols-4 pt-0">
-                            {% for producto in productos %}
-                                {% if producto.grupo_id == grupo.id %}
-                                    <button
-                                        class="btn btn-secondary square-btn producto-btn ms-2 mb-2"
-                                        data-id-producto="{{ producto.id }}"
-                                        data-nombre="{{ producto.nombre_producto }}"
-                                        data-precio="{{ producto.precio }}""
-                                        data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="${{ producto.precio }}">
-                                        <span class="badge text-wrap">{{ producto.nombre_producto }}</span>
-                                    </button>
+            <div class="comanda-container">
+
+                <div class="comanda-content bg-dark border border-warning rounded border-opacity-50 h-100">
+
+                    <div class="card h-100">
+
+                        <div class="card-header bg-black border-bottom border-opacity-50 border-warning d-flex justify-content-between p-2">
+
+                            <h3 class="fw-bold flex-wrap m-0 p-0 text-light">
+
+                                {% if es_barra %}
+                                    Llevar #{{ numero_barra }}
+                                {% else %}
+                                    Mesa #{{ mesa_seleccionada }}
                                 {% endif %}
-                            {% endfor %}
+
+                            </h3>
+
+                            <span class="badge border border-warning border-opacity-50 h-100 bg-dark">
+
+                                <h5 class="fw-bold flex-wrap m-0 text-warning">Pedido #{{ pedido.numero_pedido }}</h5>
+
+                            </span>
+
                         </div>
+
+                        <div class="card-body bg-dark h-100 p-2">
+
+                            <div class="card border border-warning border-opacity-50 h-100">
+
+                                {% include "components/cards/header/title_and_tooltip.html" with add_title="+ Comanda" tooltip_description="Aqui se reflejan los productos que componen la comanda " %}
+
+                                <div class="card-body bg-danger-subtle rounded-bottom d-flex flex-column p-2 gap-2">
+
+                                    <!--  !! PRODUCTOS COMANDADOS -->
+                                    <div class="tabla-container bg-dark card-body-shadow border border-warning border-opacity-50 rounded-bottom px-0"
+                                    id="tablaContainer">
+
+                                        <table class="table table-sm table-hover table-bordered border-warning border-opacity-50 w-100 mb-0"
+                                        id="tabla-comanda">
+
+                                            <thead class="table-secondary border-warning border-opacity-50 border-top-0">
+
+                                                <tr>
+
+                                                    <th class="text-th-adjust border-start-0" title="PRODUCTO AGREGADO">PRODUCTO</th>
+                                                    <th class="text-center text-th-adjust" title="CANTIDAD A COMANDAR">CANTIDAD</th>
+                                                    <th class="text-center text-th-adjust"
+                                                    title="PRECIO POR UNIDAD">PRECIO * C/U.</th>
+                                                    <th class="text-center text-th-adjust border-end-0" title="AGREGAR 1, REMOVER 1, REMOVER TODOS">ACCION</th>
+
+                                                </tr>
+
+                                            </thead>
+
+                                            <tbody>
+
+                                            </tbody>
+
+                                        </table>
+
+                                    </div>
+
+                                    <!-- !! TOTAL PEDIDO -->
+                                    <div class="total-container d-flex justify-content-end">
+
+                                        <div class="input-group w-75">
+
+                                            <span class="input-group-text text-center m-0 w-30 bg-success-subtle card-body-shadow border-success border-end-0">TOTAL</span>
+
+                                            <span class="input-group-text border-start-0 m-0 w-40 px-1 text-start bg-success-subtle border-success" id="show-total-producto">0</span>
+
+                                            <span class="input-group-text m-0 p-0 text-center w-30 bg-success-subtle border-success border-start-0"
+                                            title="Calcula las devueltas para un pedido pagado en efectivo">
+                                                <button type="button"
+                                                class="btn btn-sm btn-success px-1 w-100 border-0 rounded-start-0 shadow-inset-left-bottom fw-bold"
+                                                id="calc-dialog">
+                                                    <i class="bi bi-cash-coin"></i> Devueltas
+                                                </button>
+                                            </span>
+
+                                        </div>
+
+                                    </div>
+
+                                    <!-- !! MEDIOS DE PAGO -->
+                                    <div class="medios-pago-container bg-dark card-body-shadow rounded border border-warning border-opacity-50 d-flex flex-column align-items-center px-3">
+
+                                        <small class="medios-pago-title text-adjust fw-bold text-warning py-2">Medios de pago</small>
+
+                                        <form class="input-group w-100 pt-1"
+                                        id="form-productos"
+                                        action="{% url 'editar_pedido' pedido.numero_pedido %}"
+                                        data-pedido-id="{{ pedido.id }}"
+                                        data-numero-mesa="{% if es_barra %}{{ numero_barra }}{% else %}{{ mesa_seleccionada }}{% endif %}"
+                                        data-numero-pedido="{{ pedido.numero_pedido }}"
+                                        data-es-barra="{{ es_barra|yesno:'true,false' }}"
+                                        data-codigo-origen="{{ mesa_seleccionada }}"
+                                        method="post">
+
+                                            {% csrf_token %}
+
+                                            {% include "components/cards/body/form/radio_medio_pago.html" with id="check-efectivo" value="2" checked=medios_pago_checked.efectivo first_radio=True text_content="EFECTIVO" %}
+
+                                            {% include "components/cards/body/form/radio_medio_pago.html" with id="check-nequi" value="3" bg_color="pink" half_radio=True checked=medios_pago_checked.nequi text_content="NEQUI" %}
+
+                                            {% include "components/cards/body/form/radio_medio_pago.html" with id="check-daviplata" value="4" bg_color="danger" half_radio=True checked=medios_pago_checked.daviplata text_content="DAVIPLATA" %}
+
+                                            {% include "components/cards/body/form/radio_medio_pago.html" with id="check-tarjeta" value="5" bg_color="primary" last_radio=True checked=medios_pago_checked.tarjeta text_content="TARJETA" %}
+
+                                            <input class="w-100" type="hidden" name="datos-pedido">
+
+                                        </form>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <div class="card-footer bg-black border-top border-opacity-50 border-warning p-2">
+
+                            <div class="d-flex {% if not medios_pago_checked.ninguno %} justify-content-center {% else %} justify-content-between {% endif %}">
+                                <button class="save-btn btn {% if medios_pago_checked.ninguno %}btn-success{% else %}btn-warning{% endif %} shadow-inset-left-bottom hover-lift"
+                                type="button"
+                                form="form-productos"
+                                id="btn-finalizar-cuenta"
+                                data-msj_create="{% if medios_pago_checked.ninguno %}Desea COBRAR y guardar los cambios de esta cuenta{% else %}Desea actualizar este pedido{% endif %}"
+                                data-estado-cuenta="0">
+                                   ${% if medios_pago_checked.ninguno %} COBRAR {% else %} ACTUALIZAR {% endif %}
+                                </button>
+
+                                <button class="{% if not medios_pago_checked.ninguno %}d-none{% else %}save-btn btn btn-primary shadow-inset-left-bottom hover-lift{% endif %}"
+                                type="button"
+                                form="form-productos"
+                                id="btn-comandar-cuenta"
+                                data-msj_create="Desea GUARDAR los cambios de esta comanda"
+                                data-estado-cuenta="1"
+                               >
+                                    GUARDAR COMANDA 
+                                </button>
+
+                            </div>
+
+                        </div>
+
                     </div>
-                {% endfor %}
+
+                </div>
+
             </div>
 
         </div>
 
     </section>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            //PERSONALIZACION DATATABLE
-            $(document).ready(function () {
-                // Inicializar DataTables
-                $('#tabla-productos').DataTable({
-                    responsive: true,
-                    paging: false,  
-                    scrollY: "300px",
-                    scrollCollapse: true,      
-                    searching: false,     
-                    ordering: false,      
-                    info: false,           
-                    select: false,
-                    language: {
-                        zeroRecords: "",
-                        emptyTable: "",
-                    },
-                });
-            });
+    {{ items_pedido_json|json_script:"pedido-inicial-data" }}
 
-            //FUNCIONALIDAD FILTRO BUSQUEDA DE PRODUCTOS
-            document.querySelectorAll(".filtro-productos").forEach(input => {
-                input.addEventListener("input", function () {
-                    let filtro = this.value.trim().toLowerCase(); // Elimina espacios innecesarios
-                    let botones = document.querySelectorAll(".producto-btn");
+    {% include "components/cards/dialog_calc_devueltos.html" %}
 
-                    botones.forEach(boton => {
-                        let nombre = boton.dataset.nombre.trim().toLowerCase(); // Normaliza espacios y minúsculas
-                        if (nombre.includes(filtro)) {
-                            boton.style.display = "block";
-                        } else {
-                            boton.style.display = "none";
-                        }
-                    });
-                });
-            });
+{% endblock %}
 
-            //FUNCIONALIDAD CIERRE DE OFFCANVAS PRODUCTOS Y LIMPIEZA DE FILTRO BUSQUEDA DE PRODUCTOS
-            const close_btns = document.querySelectorAll(".btn-close");
-            const brush_btn = document.querySelectorAll("#button-addon1");
-            const filtro_productos = document.querySelectorAll(".filtro-productos");
-            let botones = document.querySelectorAll(".producto-btn");
-
-            close_btns.forEach(close_btn => {
-                close_btn.addEventListener('click', function () {
-                    filtro_productos.forEach(filtro => {
-                        filtro.value = "";
-                        botones.forEach(boton => {
-                            boton.style.display = "block";
-                        });
-                    });
-                });
-            });
-
-            brush_btn.forEach(brush => {
-                brush.addEventListener('click', function () {
-                    filtro_productos.forEach(filtro => {
-                        filtro.value = "";
-                        botones.forEach(boton => {
-                            boton.style.display = "block";
-                        });
-                    });
-                });
-            });
-
-            //FUNCIONALIDAD CHECKBOX PARA FINALIZAR PEDIDO EN TABLA
-            const checkboxes = document.querySelectorAll('.btn-check'); // Selecciona los checkboxes tipo btn-check
-            const btnGuardar = document.getElementById('btn-guardar');
-            const guardar = document.getElementById('guardar');
-            guardar.checked = true;
-
-            const config = {
-                "efectivo": { icon: "bi bi-coin", text: "COBRAR", color: "btn-success" },
-                "nequi": { icon: "bi bi-coin", text: "COBRAR", color: "btn-success" },
-                "davip": { icon: "bi bi-coin", text: "COBRAR", color: "btn-success" }
-            };
-
-            checkboxes.forEach(checkbox => {
-                checkbox.addEventListener('change', function () {
-                    if (this.checked) {
-                        // Desactivar otros checkboxes
-                        checkboxes.forEach(cb => {
-                            if (cb !== this) cb.checked = false;
-                        });
-
-                        // Cambiar botón
-                        const metodo = config[this.id];
-                        btnGuardar.innerHTML = `<i class="${metodo.icon} me-1"></i>${metodo.text}`;
-                        btnGuardar.className = `btn ${metodo.color}`;
-                    } else {
-                        resetButton();
-                        guardar.checked = true;
-                    }
-                });
-            });
-
-            function resetButton() {
-                btnGuardar.innerHTML = `Actualizar`;
-                btnGuardar.className = "btn btn-primary";
-            }
-
-            //FUNCIONALIDAD FACTURACION DE PEDIDO EN TABLA Y FORMULARIO
-            const productoBtns = document.querySelectorAll('.producto-btn');
-            const tablaBody = document.querySelector('#tabla-productos tbody');
-            const totalTabla = document.querySelector('.total-tabla');
-            const productosForm = document.querySelector('#productos-form');
-
-            let nuevoTotal = parseInt(totalTabla.value) || 0; 
-            totalTabla.value = nuevoTotal;
-
-            //Funcion: Calcular precio total de productos seleccionados en tabla
-            const actualizarTotal = (monto) => {
-                nuevoTotal += monto;
-                totalTabla.value = nuevoTotal;
-            };
-
-            //Funcion: agregar o eliminar productos en formulario oculto
-            const actualizarProductosForm = (idProducto, cantidad) => {
-                const productosActuales = JSON.parse(productosForm.value || '{}');
-                if (cantidad > 0) {
-                    productosActuales[idProducto] = cantidad;
-                } else {
-                    delete productosActuales[idProducto];
-                }
-                productosForm.value = JSON.stringify(productosActuales);
-            };
-
-            //FUNCION: Asignar eventos a una fila
-            const asignarEventosFila = (fila, idProducto, precioUnitario) => {
-                const cantidadCell = fila.querySelector('.producto-cantidad');
-                const precioCell = fila.querySelector('.producto-precio');
-
-                //Evento: añadir producto, cantidad y precio en fila seleccionada
-                fila.querySelector('.add-btn').addEventListener('click', () => {
-                    const nuevaCantidad = parseInt(cantidadCell.textContent) + 1;
-                    cantidadCell.textContent = nuevaCantidad;
-                    precioCell.textContent = `$${nuevaCantidad * precioUnitario}`;
-
-                    actualizarTotal(precioUnitario);
-                    actualizarProductosForm(idProducto, nuevaCantidad);
-                });
-
-                //Evento: restar producto, cantidad y precio en fila seleccionada. Eliminar fila si la cantidad pasa de 1 a 0
-                fila.querySelector('.restar-btn').addEventListener('click', () => {
-                    let cantidadActual = parseInt(cantidadCell.textContent);
-                    if (cantidadActual > 1) {
-                        cantidadActual -= 1;
-                        cantidadCell.textContent = cantidadActual;
-                        precioCell.textContent = `$${cantidadActual * precioUnitario}`;
-
-                        actualizarTotal(-precioUnitario);
-                        actualizarProductosForm(idProducto, cantidadActual);
-                    } else {
-                        fila.remove();
-                        actualizarTotal(-precioUnitario);
-                        actualizarProductosForm(idProducto, 0);
-                    }
-                });
-
-                //Evento: Eliminar fila de producto seleccionado 
-                fila.querySelector('.remover-btn').addEventListener('click', () => {
-                    const cantidadActual = parseInt(cantidadCell.textContent);
-                    actualizarTotal(-precioUnitario * cantidadActual);
-                    fila.remove();
-                    actualizarProductosForm(idProducto, 0);
-                });
-            };
-
-            //FUNCION: Inicializar eventos de las filas ya existentes
-            const inicializarFilasExistentes = () => {
-                // Recorrer las filas de productos ya existentes
-                const filasExistentes = document.querySelectorAll('#tabla-productos tbody tr');
-                filasExistentes.forEach(fila => {
-                    const idProducto = fila.querySelector('.producto-nombre').getAttribute('data-id-producto');
-                    const precioUnitario = parseInt(fila.querySelector('.producto-precio').getAttribute('data-precio-producto'));
-                    asignarEventosFila(fila, idProducto, precioUnitario);
-                });
-            };
-
-            //FUNCION: para inicializar las filas ya existentes
-            inicializarFilasExistentes();
-
-            //FUNCION: Agregar fila por producto seleccionado (1ra vez)
-            const crearFilaProducto = (idProducto, nombreProducto, precioUnitario, cantidad = 1) => {
-                const nuevaFila = document.createElement('tr');
-                nuevaFila.innerHTML = `
-                    <td class="producto-cantidad text-center">${cantidad}</td>
-                    <td class="producto-nombre text-center">${nombreProducto}</td>
-                    <td class="producto-precio text-center">$${precioUnitario * cantidad}</td>
-                    <td class="text-center">
-                        <button class="btn btn-success btn-sm add-btn">+</button>
-                        <button class="btn btn-warning btn-sm restar-btn">-</button>
-                        <button class="btn btn-danger btn-sm remover-btn">x</button>
-                    </td>
-                `;
-                tablaBody.appendChild(nuevaFila);
-
-                asignarEventosFila(nuevaFila, idProducto, precioUnitario);
-            };
-
-            //FUNCION: Obtención de producto, precio y nombre al seleccionar producto
-            const manejarProductoSeleccionado = (btn) => {
-                const idProducto = btn.getAttribute('data-id-producto');
-                const nombreProducto = btn.getAttribute('data-nombre');
-                const precioUnitario = parseInt(btn.getAttribute('data-precio'));
-
-                actualizarTotal(precioUnitario);
-
-                //Verificación de producto ya existente en fila 
-                const productoExistente = Array.from(tablaBody.querySelectorAll('tr')).find(row => {
-                    const productoNombreCell = row.querySelector('.producto-nombre');
-                    return productoNombreCell && productoNombreCell.textContent.trim().toLowerCase() === nombreProducto.trim().toLowerCase();
-                });
-
-                //Aplicación de funciones según condición
-                if (!productoExistente) {
-                    crearFilaProducto(idProducto, nombreProducto, precioUnitario);
-                    actualizarProductosForm(idProducto, 1);
-                } else {
-                    const cantidadCell = productoExistente.querySelector('.producto-cantidad');
-                    const nuevaCantidad = parseInt(cantidadCell.textContent) + 1;
-                    cantidadCell.textContent = nuevaCantidad;
-
-                    const precioCell = productoExistente.querySelector('.producto-precio');
-                    precioCell.textContent = `$${nuevaCantidad * precioUnitario}`;
-
-                    actualizarProductosForm(idProducto, nuevaCantidad);
-                }
-            };
-
-            //EVENTO: Seleccionar producto y aplicar funcionalidad
-            productoBtns.forEach(btn => {
-                btn.addEventListener('click', () => manejarProductoSeleccionado(btn));
-            });
-        });
-
-    </script>
+{% block extra_js %}
+    <script type="module" src="{% static 'js/pedidos/main.js' %}"></script>
 {% endblock %}

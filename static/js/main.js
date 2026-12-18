@@ -10,7 +10,7 @@ import { ToastMessagesSweet2 } from './UI/utils/ToastMessagesSweet2.js';
 import { ElementFocus } from "./UI/utils/InputFocus.js";
 import { InputNumberLimiter } from "./UI/utils/InputNumberLimiter.js";
 import { MouseOverSimulator } from "./UI/utils/MouseOverSimulator.js";
-import { ProductFilter } from "./UI/utils/ProductFilter .js";
+import { ProductFilter } from "./UI/utils/ProductFilter.js";
 import { SelectFilter } from "./UI/utils/SelectFilter.js";
 
 
@@ -54,7 +54,8 @@ try{
             { id: "cierres-icon" },
             { id: "retiros-icon" },
             { id: "mesas-icon" },
-            { id: "inventarios-icon" }
+            { id: "inventarios-icon" },
+            { id: "config-icon" }
         ]
     });
 

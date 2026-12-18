@@ -92,7 +92,7 @@
 
                                 {% include "components\cards\body\table\th_general.html" with text="PRECIO VENTA" %}
 
-                                {% include "components\cards\body\table\th_general.html" with text="COSTO ADQUI." %}
+                                {% include "components\cards\body\table\th_general.html" with text="COSTO PRDCC." %}
 
                                 {% include "components\cards\body\table\th_general.html" with text="MARGEN UTIL." %}
 
@@ -119,7 +119,7 @@
 
                                     {% include "components/cards/body/table/td_general.html" with data=producto.precio_venta|intcomma bg_color="bg-success" price=True %}
 
-                                    {% include "components/cards/body/table/td_general.html" with data=producto.costo_adquisicion|intcomma bg_color="bg-secondary" price=True %}
+                                    {% include "components/cards/body/table/td_general.html" with data=producto.costo_produccion|intcomma bg_color="bg-secondary" price=True %}
 
                                     {% include "components/cards/body/table/td_general.html" with data=producto.margen_utilidad|intcomma bg_color="bg-primary" price=True %}
 
